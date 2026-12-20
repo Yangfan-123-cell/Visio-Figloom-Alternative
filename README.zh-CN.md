@@ -1,4 +1,4 @@
-# Figloom
+# Figloom · 开源 Visio 替代工具
 
 [English](./README.md) · **简体中文**
 
@@ -6,12 +6,12 @@
 
 ## 下载与安装
 
-点击下表中的文件名下载 Figloom 0.5.1，或前往 [Releases](https://github.com/Yangfan-123-cell/Figloom/releases/latest) 查看最新版本。两个版本都可以离线绘图，无需安装 Node.js 或 Visio。
+点击下表中的文件名下载 Figloom 0.5.1，或前往 [Releases](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest) 查看最新版本。两个版本都可以离线绘图，无需安装 Node.js 或 Visio。
 
 | 使用方式 | 下载文件 | 如何打开 |
 | --- | --- | --- |
-| Windows 10/11 x64 安装版 | [Figloom-Setup-0.5.1-x64.msi](https://github.com/Yangfan-123-cell/Figloom/releases/download/v0.5.1/Figloom-Setup-0.5.1-x64.msi) | 双击安装，从桌面或开始菜单启动。安装了 Edge 时也可双击 `.figloom` 工程。 |
-| 免安装版 | [Figloom-Portable-0.5.1.zip](https://github.com/Yangfan-123-cell/Figloom/releases/download/v0.5.1/Figloom-Portable-0.5.1.zip) | 解压到固定文件夹，用 Edge 或 Chrome 打开其中的 `index.html`。 |
+| Windows 10/11 x64 安装版 | [Figloom-Setup-0.5.1-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.5.1/Figloom-Setup-0.5.1-x64.msi) | 双击安装，从桌面或开始菜单启动。安装了 Edge 时也可双击 `.figloom` 工程。 |
+| 免安装版 | [Figloom-Portable-0.5.1.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.5.1/Figloom-Portable-0.5.1.zip) | 解压到固定文件夹，用 Edge 或 Chrome 打开其中的 `index.html`。 |
 
 安装包暂未签名。如果系统拦截安装，可以选用免安装版。GitHub 的 **Source code** 下载项供开发者从源码构建。
 

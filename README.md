@@ -1,4 +1,4 @@
-# Figloom
+# Figloom · An open-source Visio alternative
 
 **English** · [简体中文](./README.zh-CN.md)
 
@@ -6,12 +6,12 @@ Figloom is an offline vector editor for drawing model architectures, research wo
 
 ## Download and install
 
-Choose a Figloom 0.5.1 download below or see the [latest release](https://github.com/Yangfan-123-cell/Figloom/releases/latest). Both editions work offline without Node.js or Visio.
+Choose a Figloom 0.5.1 download below or see the [latest release](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest). Both editions work offline without Node.js or Visio.
 
 | Edition | Download | Getting started |
 | --- | --- | --- |
-| Windows 10/11 x64 | [Figloom-Setup-0.5.1-x64.msi](https://github.com/Yangfan-123-cell/Figloom/releases/download/v0.5.1/Figloom-Setup-0.5.1-x64.msi) | Double-click the installer, then launch Figloom from the desktop or Start menu. With Edge installed, you can also double-click a `.figloom` file. |
-| Portable | [Figloom-Portable-0.5.1.zip](https://github.com/Yangfan-123-cell/Figloom/releases/download/v0.5.1/Figloom-Portable-0.5.1.zip) | Extract the ZIP to a folder you plan to keep. Open `index.html` in Edge or Chrome. |
+| Windows 10/11 x64 | [Figloom-Setup-0.5.1-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.5.1/Figloom-Setup-0.5.1-x64.msi) | Double-click the installer, then launch Figloom from the desktop or Start menu. With Edge installed, you can also double-click a `.figloom` file. |
+| Portable | [Figloom-Portable-0.5.1.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.5.1/Figloom-Portable-0.5.1.zip) | Extract the ZIP to a folder you plan to keep. Open `index.html` in Edge or Chrome. |
 
 The Windows installer is unsigned. If Windows blocks it, use the portable edition. GitHub’s **Source code** archives are for [building from source](#build-from-source).
 
