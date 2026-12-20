@@ -1,96 +1,133 @@
 # Figloom
 
-面向论文框架图的离线矢量编辑器。使用 React、TypeScript 和 SVG 开发，公式在本机通过 MathJax 渲染。源码采用 [MIT 许可](LICENSE)。
+**English** · [简体中文](./README.zh-CN.md)
 
-## 下载与安装
+Figloom is an offline vector editor for drawing model architectures, research workflows, and other figures for papers. Connect shapes, add LaTeX equations, and export a figure at the exact width of a journal column. Keep an editable `.figloom` project or share a `.vsdx` copy with Visio users.
 
-点击下表中的文件名下载 Figloom 0.5.1，或前往 [Releases](https://github.com/Yangfan-123-cell/Figloom/releases/latest) 查看最新版本。两个版本都可以离线绘图，无需安装 Node.js 或 Visio。
+## Download and install
 
-| 使用方式 | 下载文件 | 如何打开 |
+Choose a Figloom 0.5.1 download below or see the [latest release](https://github.com/Yangfan-123-cell/Figloom/releases/latest). Both editions work offline without Node.js or Visio.
+
+| Edition | Download | Getting started |
 | --- | --- | --- |
-| Windows 10/11 x64 安装版 | [Figloom-Setup-0.5.1-x64.msi](https://github.com/Yangfan-123-cell/Figloom/releases/download/v0.5.1/Figloom-Setup-0.5.1-x64.msi) | 双击安装，从桌面或开始菜单启动。安装了 Edge 时也可双击 `.figloom` 工程。 |
-| 免安装版 | [Figloom-Portable-0.5.1.zip](https://github.com/Yangfan-123-cell/Figloom/releases/download/v0.5.1/Figloom-Portable-0.5.1.zip) | 解压到固定文件夹，用 Edge 或 Chrome 打开其中的 `index.html`。 |
+| Windows 10/11 x64 | [Figloom-Setup-0.5.1-x64.msi](https://github.com/Yangfan-123-cell/Figloom/releases/download/v0.5.1/Figloom-Setup-0.5.1-x64.msi) | Double-click the installer, then launch Figloom from the desktop or Start menu. With Edge installed, you can also double-click a `.figloom` file. |
+| Portable | [Figloom-Portable-0.5.1.zip](https://github.com/Yangfan-123-cell/Figloom/releases/download/v0.5.1/Figloom-Portable-0.5.1.zip) | Extract the ZIP to a folder you plan to keep. Open `index.html` in Edge or Chrome. |
 
-安装包暂未签名。如果系统拦截安装，可以选用免安装版。GitHub 的 **Source code** 下载项供开发者从源码构建。
+The Windows installer is unsigned. If Windows blocks it, use the portable edition. GitHub’s **Source code** archives are for [building from source](#build-from-source).
 
-![Figloom 多模态框架图编辑界面](docs/editor.png)
+The editor interface is in Simplified Chinese. This guide includes the Chinese labels for key controls so you can find them on screen.
 
-## 打开与保存
+![Figloom editing a multimodal architecture diagram, with shape tools on the left and canvas settings on the right](docs/editor.png)
 
-Windows 安装版使用当前帐户的 `%LOCALAPPDATA%\Programs\Figloom` 目录。快捷方式使用 Edge 独立窗口加载本地文件，找不到 Edge 或安装路径含 `#`、`%` 时使用默认浏览器。可在 Windows「设置 → 应用 → 已安装的应用」中卸载。
+## Draw your first figure
 
-在安装了 Edge 的 Windows 上，安装包会为当前用户注册 `.figloom`。双击桌面或资源管理器里的工程文件会直接进入画布。首次按 **Ctrl + S** 时系统会预填原文件名，请确认保存位置。以后在同一编辑窗口按 **Ctrl + S** 将直接写回该文件。双击读取磁盘内容，首页「继续上次编辑」读取本机草稿。若 Windows 之前为该格式指定过其他应用，可在 Figloom 中按 **Ctrl + O** 打开。
+1. Choose **New blank canvas** (新建空白画布) or open a template such as **Agent Memory**.
+2. Drag two shapes onto the page. Double-click each shape to edit its label, then press **Ctrl + Enter** to apply.
+3. Drag a green connection point on one shape to the other shape. Move either shape to see the connector follow it.
+4. Press **Ctrl + S** to save an editable `.figloom` file. Press **Ctrl + E** to [export a figure](#export-for-publication) for your paper.
 
-浏览器草稿按文件路径分别保存。从免安装版迁移到安装版时，在原窗口按 Ctrl + S 保存工程，再在新窗口按 Ctrl + O 打开该文件。
+Click the Figloom logo in the upper left or choose **File → Home and recent projects** (文件 → 首页与最近使用) to return to the start screen. The matrices and charts in the templates are illustrations. Replace them with your own experimental results.
 
-两种方式均可离线绘图和导出。启动页提供「新建空白画布」「打开文件」「最近使用」和模板。点击左上角 Figloom 或「文件 → 首页与最近使用」可随时返回。模板中的矩阵和柱状图是示意图元，不能作为真实实验数据使用。
+![Figloom start screen with a blank canvas option, file picker, recent projects, and templates](docs/start.png)
 
-![Figloom 启动页](docs/start.png)
+## Open and save projects
 
-### 保存工程到本地文件夹
+### Save to a local folder
 
-- 点击右上角「保存」或「文件 → 保存工程」，也可按 **Ctrl + S**。首次保存时，在系统窗口选择文件夹并填写文件名。后续保存会更新选定的 `.figloom` 文件。
-- 要换文件夹或保留原版，使用「文件 → 另存为…」或 **Ctrl + Shift + S**。完成后继续编辑新文件。
-- **Ctrl + O** 可打开 `.figloom`，也兼容旧版 `.figloom.json`。导入 Visio、旧 JSON 或拖入文件后，首次保存都要选择位置。工程包含图形、组合、连接关系、图片、公式源码和画布视图。
-- 再次打开后，系统可能要求确认写入权限。若原文件已移动或被外部修改，请另存。浏览器没有文件选择接口时会下载工程，也可使用「文件 → 下载工程副本」。
+- **Save** (保存) or **Ctrl + S** opens the system file picker the first time you save a new project. Choose a folder and filename. Subsequent saves update that file.
+- **File → Save As** (文件 → 另存为…) or **Ctrl + Shift + S** saves a copy and makes it the active file.
+- **Ctrl + O** opens `.figloom` projects and legacy `.figloom.json` files. After importing a Visio drawing, opening a legacy JSON file, or dropping a file into the editor, choose a destination on the first save.
+- A `.figloom` file stores shapes, groups, connector attachments, embedded images, equation source, and the canvas view. The browser may ask for write access when you reopen it. If another application has changed the file or the file has moved, use **Save As**.
+- Browsers without a system save picker download a copy. You can also choose **File → Download a project copy** (文件 → 下载工程副本).
 
-### 继续上次编辑
+### Resume a local draft
 
-有草稿时，启动页会显示「继续上次编辑」。点一下即可恢复最近的画布、缩放、平移位置和网格设置。「草稿已保存」表示更改已保存在本机工作区。按 **Ctrl + S** 才会写入选定的工程文件。
+**Continue editing** (继续上次编辑) restores the most recent draft, including zoom, pan, and grid settings. **Draft saved** (草稿已保存) means Figloom has saved your changes in the browser’s local workspace. Press **Ctrl + S** to update the file on disk.
 
-每个工程独立保存本机草稿。启动页按最近打开或修改的顺序排列，可按工程名或文件名搜索。选择记录会恢复本机副本。原文件若在其他软件中有更新，请用「打开文件」重新导入。删除草稿不会删除磁盘上的源文件。0.3 版保存的当前和上一份草稿会在同一浏览器、同一安装路径下自动迁移。
+**Recent projects** (最近使用) lists drafts in order of last use. Search by project name or filename. Opening a recent entry restores the local copy. To load changes made in another application, choose **Open file** (打开文件). Deleting a draft leaves the original file on disk.
 
-### 打开 Visio 文件
+Use **File → Restore previous draft** (文件 → 恢复上个草稿) to return to the previous project. Figloom automatically migrates the two drafts from version 0.3 when you use the same browser and application path.
 
-点击「打开文件」、按 Ctrl + O，或把 `.vsdx` 拖到启动页或画布上。多页文件可指定要打开的一页，每一页作为独立工程编辑。Ctrl + S 另存为 Figloom 工程，Ctrl + E → VSDX 导出当前页的 Visio 副本。建议保留原文件。
+Drafts depend on the browser profile and the location of the editor. Before clearing browser data, leaving a private session, moving the portable edition, or switching computers, save important projects to disk. To switch from portable to installed Figloom, save with **Ctrl + S** in the old window and open the file with **Ctrl + O** in the new one.
 
-支持常见文本、矢量轮廓、嵌入的 PNG 和 JPEG、部分母版与组合、直线、折线和曲线。连接点映射到最接近的四向锚点。复杂主题、混排文字、旋转、特殊曲线和多层组合可能简化，公式图片仍是图片。不计算 Visio 公式。无法直接打开旧版 `.vsd`、加密文件和超过 64 MB 的绘图。
+### Windows integration
 
-## 编辑画布
+The installer uses `%LOCALAPPDATA%\Programs\Figloom` for the current user. Shortcuts open the local editor in a standalone Edge window. They use the default browser if Edge is unavailable or the install path contains `#` or `%`. To uninstall, open **Settings → Apps → Installed apps** in Windows.
 
-- **插入**。侧栏有 52 种通用图形，分为基本形状、多边形、箭头、流程图和标注。拖入画布或单击插入到视口中心。顶部「插入」可以指定宽高绘制，也能插入文本、公式和图片。支持拖入或粘贴 PNG、JPG 和 WebP，单张不超过 15 MB。旧工程中的科研图元仍能显示和编辑。
-- **箭头**。左侧有 16 种可填色的块箭头。顶部「连接线」提供直线、折线和曲线，拖动绿色连接点到另一图形可绑定两端。拖动端点可以改接，拖动曲线中点可以调节弧度。右侧「重置路径」恢复自动走线。自动折线考虑两端图形，不会避开所有第三方障碍物。
-- **文字**。双击形状、文字或连线可修改标签，换行可手动分行。顶部「开始」提供字体、字号、加粗、斜体、下划线、删除线、行距和水平及垂直对齐。一条标签使用一种字体，未安装的字体由系统替代。公式工具支持常用 LaTeX 和 AMS 命令，中文说明建议用单独的文本框。
-- **配色**。在「开始」点填充、描边或字色。可以单击 70 个主题色之一，也可以用色相滑条和二维调色板选择任意颜色，或输入 HEX、RGB 后点「应用」。未选中对象时的设置用于接下来新建的对象。
-- **排列**。选中一个对象或一个组时，对齐按钮以画布为参照。多个对象间以选择范围为参照。三个及以上独立对象可等间距分布。「排列」还可组合图形或调整层次。图层面板可以单独选中、锁定或解锁图形。分组框位于连线下方，普通图形位于连线上方。
-- **自动扩展页面**。默认开启，向任意方向拖出白纸即可扩展，在工作区边缘停留会自动平移。用 Ctrl + 0 查看全页。单边上限 100,000 px，移回图形不会缩小页面。点击空白处，在右侧画布设置中可开关此功能。手动输入画布宽度或高度会切换到固定尺寸，导出时可选「裁剪空白」以包含纸面外的内容。
-- 通过「文件 → 恢复上个草稿」取回上一份草稿。清理浏览器数据、使用隐私模式或改变安装路径都可能影响本机草稿，请单独保存重要的工程文件。
+With Edge installed, the installer registers `.figloom` files for the current user. Double-clicking a file in File Explorer opens the version on disk. The first time you press **Ctrl + S** in that window, confirm the save location. Figloom suggests the original filename. If Windows already associates the extension with another application, open the file from Figloom with **Ctrl + O**.
 
-| 操作 | 快捷键 |
+### Import Visio drawings
+
+Choose **Open file** (打开文件), press **Ctrl + O**, or drop a `.vsdx` file onto the start screen or canvas. For a drawing with multiple pages, select one page to edit as a separate project. Keep the original drawing. Use **Ctrl + S** to save your Figloom project and **Ctrl + E → VSDX** to export a Visio copy of the current page.
+
+Figloom imports common text elements, vector outlines, embedded PNG and JPEG images, some master shapes and groups, and straight, elbow, and curved connectors. Each attachment maps to the nearest of four anchor points on a shape.
+
+Complex themes, mixed text formatting, rotations, custom curves, and nested groups may be simplified. Equations stored as images remain images. Figloom does not evaluate Visio formulas. Legacy `.vsd` files, encrypted drawings, and drawings larger than 64 MB are unsupported.
+
+## Edit the canvas
+
+### Shapes and connectors
+
+The shape library contains 52 shapes including basic shapes, polygons, arrows, flowchart symbols, and callouts. Drag a shape onto the canvas or click it to place it in the center of the current view. Use **Insert** (插入) to draw a shape at a specific size or add text, equations, and images. You can also paste or drop PNG, JPG, and WebP images up to 15 MB each. Scientific symbols from older projects remain editable.
+
+For a filled arrow, choose one of 16 block arrows in the library. For a line that stays attached as you move shapes, choose a straight, elbow, or curved line under **Connectors** (连接线). Drag an endpoint to reconnect it or drag the midpoint of a curve to change its bend. **Reset path** (重置路径) in the right panel restores automatic routing. Elbow routing accounts for the two connected shapes but may cross other objects.
+
+### Text, equations, and colors
+
+Double-click a shape, text box, or connector to edit its label. Use line breaks to wrap text manually. The **Home** tab (开始) controls font, size, bold, italic, underline, strikethrough, line spacing, and horizontal and vertical alignment. Each label uses one font. The system substitutes a font if the selected one is missing.
+
+The **Equation** tool (公式) supports common LaTeX and AMS commands. MathJax renders equations locally. Use a separate text box for Chinese annotations.
+
+Under **Home** (开始), select **Fill** (填充), **Stroke** (描边), or **Text color** (字色). Choose from 70 theme swatches, use the hue slider and color field, or enter a HEX or RGB value and click **Apply** (应用). With no selection, these settings apply to newly created objects.
+
+### Layout and page size
+
+Use **Arrange** (排列) to align, distribute, group, and reorder shapes. A single object or group aligns to the page. Multiple objects align to the bounds of the selection. Select at least three independent objects to distribute them evenly. The **Layers** panel (图层) lets you select, lock, or unlock individual shapes. Connectors appear above group frames and below ordinary shapes.
+
+**Auto-expand page** (自动扩展页面) is on by default. Drag beyond any page edge to extend it. Hold near the workspace edge to pan automatically. Press **Ctrl + 0** to fit the page in view. Each dimension can grow to 100,000 px. Moving objects back inside leaves the page size unchanged.
+
+Click an empty area to toggle expansion under **Canvas settings** (画布设置). Entering a width or height manually switches to a fixed page size. Enable **Crop whitespace** (裁剪空白) during export to include objects outside the page.
+
+### Keyboard shortcuts
+
+| Action | Shortcut |
 | --- | --- |
-| 选择、平移、连线 | V、H、L |
-| 矩形、椭圆、菱形 | R、O、D |
-| 文字、公式、应用编辑 | T、F、Ctrl + Enter |
-| 多选、组内单选 | Shift + 单击、Alt + 单击 |
-| 组合、取消组合 | Ctrl + G、Ctrl + Shift + G |
-| 复制、剪切、粘贴、创建副本 | Ctrl + C / X / V / D |
-| 移动 1 或 10 个画布单位 | 方向键、Shift + 方向键 |
-| 缩放、平移、适应画布 | 滚轮、空格 + 拖动、Ctrl + 0 |
-| 撤销、重做、退出工具 | Ctrl + Z、Ctrl + Y、Esc |
-| 导出 | Ctrl + E |
+| Select, pan, connect | V, H, L |
+| Draw a rectangle, ellipse, or diamond | R, O, D |
+| Add text, insert an equation, apply an edit | T, F, Ctrl + Enter |
+| Toggle selection, select within a group | Shift + click, Alt + click |
+| Group, ungroup | Ctrl + G, Ctrl + Shift + G |
+| Copy, cut, paste, duplicate | Ctrl + C, Ctrl + X, Ctrl + V, Ctrl + D |
+| Move by 1 or 10 canvas units | Arrow keys, Shift + arrow keys |
+| Zoom, pan, fit page | Mouse wheel, Space + drag, Ctrl + 0 |
+| Undo, redo, exit the current tool | Ctrl + Z, Ctrl + Y, Esc |
+| Open, save, save as | Ctrl + O, Ctrl + S, Ctrl + Shift + S |
+| Export | Ctrl + E |
 
-## 论文导出
+## Export for publication
 
-画布设置的 85 mm 和 178 mm 是可修改的栏宽预设。请按论文模板的实际栏宽调整。导出时可勾选「裁剪空白」，按内容重新计算边界并保留少量边距。未勾选时仅导出白色画板范围。网格、控制点和选框都不会导出。
+Press **Ctrl + E** and set the export width to match your paper template. The 85 mm and 178 mm presets are editable. Enable **Crop whitespace** (裁剪空白) to fit the content with a small margin. Leave it off to export just the page. Grids, handles, and selection outlines stay out of the export.
 
-| 格式 | 用途 |
+| Format | What you get |
 | --- | --- |
-| PDF → 矢量打印 | 在打印窗口选「另存为 PDF」，使用原始大小、无边距并关闭页眉页脚。图形与公式保留矢量路径，导入的位图保持位图。可用于 LaTeX 的 `\includegraphics`。 |
-| PDF → 高清位图 | 直接下载单页 PDF，按所选 DPI 嵌入高清 JPG。文字不可单独选择。 |
-| VSDX | 供 Visio 继续编辑。52 种基础图形、普通文本和连线保留为原生对象。连接点按端点绑定，移动时不做智能避障。组合会拆分，公式、插图及旧科研图元各自作为独立图片嵌入。字体和部分线型可能有差异。示例见 [多模态框架](examples/Multimodal.vsdx) 与 [编码器](examples/Encoder.vsdx)。 |
-| SVG | 独立矢量图，支持透明背景。保留普通文本和公式路径，普通字体不嵌入。 |
-| JPG、PNG | 150、300、600 或 1200 DPI。默认 178 mm、600 DPI 对应宽 4205 px。PNG 可选透明背景。 |
+| PDF → Vector print (矢量打印) | Choose **Save as PDF** in the print dialog. Use actual size, set margins to none, and disable headers and footers. Shapes and equations retain vector paths. Embedded raster images remain bitmaps. Use the PDF with `\includegraphics` in LaTeX. |
+| PDF → High-resolution bitmap (高清位图) | Download a single-page PDF containing a JPEG at the selected DPI. Text cannot be selected separately. |
+| VSDX | Edit the 52 standard shapes, plain text, and connectors as native Visio objects. Endpoints stay attached, but routing may cross other shapes. Groups are split apart. Equations, illustrations, and legacy scientific symbols become individual images. Fonts and some line styles may vary. See the [multimodal framework](examples/Multimodal.vsdx) and [encoder](examples/Encoder.vsdx) examples. |
+| SVG | Export a standalone vector file with optional transparency. Text stays editable and equations become paths. Fonts are not embedded. |
+| JPG or PNG | Choose 150, 300, 600, or 1200 DPI. The default 178 mm width at 600 DPI produces a 4,205 px image. PNG supports transparency. |
 
-## 从源码构建
+## Build from source
 
-在 Windows PowerShell 中使用 Node.js 24 和 npm。运行浏览器测试需要本机安装 Edge。构建会更新 `dist`，请把自己的工程文件保存在其他目录。
+Figloom is built with React, TypeScript, and SVG and distributed under the [MIT License](LICENSE).
+
+Use Node.js 24 and npm in PowerShell on Windows. The browser tests use a local installation of Edge. Builds replace the contents of `dist`, so keep your own projects elsewhere.
 
 ```powershell
 npm.cmd ci
 npm.cmd run dev
 ```
 
-开发服务器运行时，在浏览器打开终端显示的地址。构建和测试可在另一个 PowerShell 窗口运行。
+Open the URL printed by the development server. To check the code, build the offline editor, and run the browser tests, open a second PowerShell window in the project directory.
 
 ```powershell
 npm.cmd run lint
@@ -99,12 +136,18 @@ npm.cmd run build
 npm.cmd run e2e
 ```
 
-在 Windows x64 运行 `npm.cmd run installer` 可构建网页并打包 MSI。首次执行会从 NuGet 获取校验过 SHA-256 的 WiX SDK，构建工具缓存在 `.local/installer-tools`，安装包生成在项目根目录。
+On Windows x64, run `npm.cmd run installer` to build the editor and package the MSI. The first run downloads the WiX SDK from NuGet and verifies its SHA-256 checksum. Build tools are cached in `.local/installer-tools`. The installer appears in the project root.
 
-Windows 文件关联使用 [OpenProject.ps1](desktop/OpenProject.ps1) 读取选定文件，通过安装目录下的随机临时页面把内容送给本机编辑器。启动器在 45 秒后删除临时页面，不使用网络服务。若电脑不允许运行本地 PowerShell 脚本，可在首页选择文件或拖入工程。
+The Windows file association uses [OpenProject.ps1](desktop/OpenProject.ps1) to pass a snapshot of the selected project to the editor through a temporary page in the installation folder. The launcher removes the page after 45 seconds. This works offline. If local PowerShell scripts are disabled, use **Open file** or drag the project into Figloom.
 
-构建脚本将 JavaScript、CSS 和数学字形打包在一个 HTML 中，同时生成项目许可和第三方声明。分发时请保留 `dist/LICENSE` 和 `dist/THIRD_PARTY_NOTICES.txt`。
+The build bundles JavaScript, CSS, and math glyphs into a single HTML file. Include `dist/LICENSE` and `dist/THIRD_PARTY_NOTICES.txt` when redistributing the editor.
 
-## 工程数据
+## Project file format
 
-[最小示例](examples/encoder.figloom.json) 可以直接拖入画布。脚本可按相同结构生成 UTF-8 JSON。`.figloom` 增加 `format` 标记和可选的 `workspace` 视图设置。顶层 `version` 固定为 1，`width`、`height` 为画布宽高，原点在左上角。每个节点有唯一的 `id`、`kind` 和左上角坐标 `x`、`y`，可以省略尺寸或样式使用默认值。连线的 `start` 和 `end` 可引用节点 ID 和 `left / right / top / bottom` 连接点，也可使用固定坐标。图形类型和样式见 [model.ts](src/model.ts)，导入规则见 [parse.ts](src/parse.ts)，模板见 [templates.ts](src/templates.ts)。
+Drag the [minimal example](examples/encoder.figloom.json) into the editor to try it. You can generate the same UTF-8 JSON structure from a script. Native `.figloom` files include a `format` marker and optional `workspace` settings.
+
+- Set `version` to `1`. The `width` and `height` fields define the canvas dimensions. The origin is the upper-left corner.
+- Each node has a unique `id`, a `kind`, and upper-left coordinates `x` and `y`. Dimensions and styling are optional.
+- A connector’s `start` and `end` can be fixed coordinates or references to a node ID and one of its four anchors (`left`, `right`, `top`, or `bottom`).
+
+See [model.ts](src/model.ts) for shapes and styles, [parse.ts](src/parse.ts) for import validation, and [templates.ts](src/templates.ts) for complete examples.
