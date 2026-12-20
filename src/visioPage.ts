@@ -1,3 +1,4 @@
+import { tr, type Message } from './i18n'
 import { blank, clamp, edge, node, sides, type End, type Shape, type Project } from './model'
 import { parseProject } from './parse'
 import { port, type Point } from './routing'
@@ -129,7 +130,7 @@ function geometry(sheet: Sheet, w: number, h: number) {
 }
 
 type Geometry = ReturnType<typeof geometry>
-function outline(n: Shape, g: Geometry, name: string, width: number, height: number, issues: Set<string>) {
+function outline(n: Shape, g: Geometry, name: string, width: number, height: number, issues: Set<Message>) {
   const rows = g.segments
   if (g.noFill) n.fill = 'none'
   if (g.noLine) n.sw = 0
@@ -218,7 +219,7 @@ function transform(matrix: DOMMatrix, p: Point): Point {
   return { x, y }
 }
 
-function connector(item: Item, glue: Map<string, string>, nodes: Map<string, Shape>, issues: Set<string>) {
+function connector(item: Item, glue: Map<string, string>, nodes: Map<string, Shape>, issues: Set<Message>) {
   const { id, sheet, parent, matrix, g, appearance: look } = item
   const at = (p: Point) => transform(matrix, p)
   const endpoint = (which: string, fallback: Point): End => {
@@ -288,7 +289,8 @@ export function convertPage(
 ) {
   const width = number([page], 'PageWidth', 11) * px,
     height = number([page], 'PageHeight', 8.5) * px
-  if (width <= 0 || height <= 0 || Math.max(width, height) > 100000) throw new Error('页面尺寸超出支持范围')
+  if (width <= 0 || height <= 0 || Math.max(width, height) > 100000)
+    throw new Error(tr('页面尺寸超出支持范围'))
   const doc: Project = {
     ...blank(),
     name,
@@ -296,7 +298,7 @@ export function convertPage(
     height: Math.max(height, 100),
     autoExpand: false,
   }
-  const issues = new Set<string>()
+  const issues = new Set<Message>()
   const glue = new Map<string, string>()
   for (const link of content.querySelectorAll('Connects > Connect')) {
     const cell = link.getAttribute('FromCell') ?? ''
@@ -316,7 +318,7 @@ export function convertPage(
     depth = 0,
   ) {
     if (s.getAttribute('Del') === '1') return
-    if (++count > 5000 || depth > 24) throw new Error('本页包含过多图形或嵌套层级，请先拆分页面')
+    if (++count > 5000 || depth > 24) throw new Error(tr('本页包含过多图形或嵌套层级，请先拆分页面'))
     const master = r.masters.get(s.getAttribute('Master') ?? '')
     const base = inherited ?? master?.shapes[0]
     const sheet = [s, base]
@@ -390,7 +392,7 @@ export function convertPage(
         if (n.src) n.kind = 'image'
         else {
           issues.add('不支持的图片已用占位框代替')
-          n.text = n.text || '图片'
+          n.text = n.text || tr('图片')
           n.fill = '#f6f8fa'
         }
       } else if (grouped && !g.segments.length) {
@@ -440,6 +442,7 @@ export function convertPage(
   const root = new DOMMatrix().translate(0, height).scale(px, -px)
   for (const s of content.querySelectorAll(':scope > Shapes > Shape')) visit(s, root)
   doc.edges = lines.map((item) => connector(item, glue, nodes, issues))
-  if (count && !doc.nodes.length && !doc.edges.length) throw new Error('该页没有可识别的图形，请尝试其他页面')
-  return { doc: parseProject(JSON.stringify(doc)), warning: [...issues].join('，') }
+  if (count && !doc.nodes.length && !doc.edges.length)
+    throw new Error(tr('该页没有可识别的图形，请尝试其他页面'))
+  return { doc: parseProject(JSON.stringify(doc)), warning: [...issues] }
 }

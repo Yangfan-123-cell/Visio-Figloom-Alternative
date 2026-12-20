@@ -1,3 +1,4 @@
+import { tr, type Message, english } from './i18n'
 import { memo, useState } from 'react'
 import {
   ChevronDown,
@@ -49,7 +50,7 @@ const Thumb = memo(function Thumb({ kind, small = false }: { kind: Kind; small?:
   )
 })
 type Basic = keyof typeof basic
-const sections: [string, Basic[]][] = [
+const sections: [Message, Basic[]][] = [
   [
     '基本形状',
     [
@@ -93,12 +94,12 @@ const sections: [string, Basic[]][] = [
   ['标注', ['note', 'cloud', 'callout', 'ovalCallout', 'bracket', 'bracketRight', 'flag', 'frame']],
 ]
 const aliases: Partial<Record<Basic, string>> = {
-  rect: 'rectangle 流程 处理',
+  rect: 'rectangle process 流程 处理',
   round: 'rounded rectangle',
   ellipse: 'oval',
   cross: 'plus 加号',
-  diamond: '判断 条件 分支',
-  parallel: '输入 输出 数据',
+  diamond: '判断 条件 分支 decision branch',
+  parallel: '输入 输出 数据 input output data',
   cylinder: '数据库 存储 database',
   pentagon: '5边形',
   hex: 'hexagon 6边形',
@@ -108,15 +109,15 @@ const aliases: Partial<Record<Basic, string>> = {
   star: '五角星',
   arrow: 'right arrow',
   double: '双头箭头',
-  curveRight: '曲线箭头 右弯箭头',
-  curveLeft: '曲线箭头 左弯箭头',
-  arcRight: '曲线箭头 弧线箭头',
-  arcLeft: '曲线箭头 弧线箭头',
+  curveRight: 'curved arrow 曲线箭头 右弯箭头',
+  curveLeft: 'curved arrow 曲线箭头 左弯箭头',
+  arcRight: 'curved arrow 曲线箭头 弧线箭头',
+  arcLeft: 'curved arrow 曲线箭头 弧线箭头',
   uTurn: '掉头 回转 u-turn u形 u型',
   circularArrow: '循环',
   paper: 'document 文件',
-  callout: '对话框 气泡',
-  ovalCallout: '对话框 气泡',
+  callout: 'speech bubble 对话框 气泡',
+  ovalCallout: 'speech bubble 对话框 气泡',
   bracket: '左花括号',
   frame: '容器 虚线框',
 }
@@ -140,7 +141,12 @@ export function Library({
   const matches = sections
     .map(([title, kinds]) => ({
       title,
-      visible: kinds.filter((k) => [title, k, labels[k], aliases[k]].join(' ').toLowerCase().includes(q)),
+      visible: kinds.filter((k) =>
+        [title, english[title], k, labels[k], english[labels[k]], aliases[k]]
+          .join(' ')
+          .toLowerCase()
+          .includes(q),
+      ),
     }))
     .filter(({ visible }) => visible.length)
   const layers = [
@@ -151,7 +157,7 @@ export function Library({
   return (
     <>
       <div className="tabs">
-        {['图形库', '图层'].map((t, i) => (
+        {[tr('图形库'), tr('图层')].map((t, i) => (
           <button
             type="button"
             key={t}
@@ -169,12 +175,12 @@ export function Library({
       <label className="search">
         <Search />
         <input
-          placeholder={tab ? '搜索图层' : '搜索图形'}
+          placeholder={tab ? tr('搜索图层') : tr('搜索图形')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
         {query && (
-          <button type="button" title="清空搜索" onClick={() => setQuery('')}>
+          <button type="button" title={tr('清空搜索')} onClick={() => setQuery('')}>
             <X />
           </button>
         )}
@@ -192,7 +198,7 @@ export function Library({
                     aria-expanded={!closed}
                     onClick={() => fold(closed ? folded.filter((t) => t !== title) : [...folded, title])}
                   >
-                    {title}
+                    {tr(title)}
                     <ChevronDown style={{ transform: closed ? 'rotate(-90deg)' : '' }} />
                   </button>
                   {!closed && (
@@ -201,8 +207,8 @@ export function Library({
                         <button
                           type="button"
                           key={k}
-                          title={labels[k]}
-                          aria-label={labels[k]}
+                          title={tr(labels[k])}
+                          aria-label={tr(labels[k])}
                           draggable
                           onDragStart={(e) => {
                             e.dataTransfer.effectAllowed = 'copy'
@@ -218,11 +224,11 @@ export function Library({
                 </div>
               )
             })}
-            {!matches.length && <div className="quiet">没有匹配的图形</div>}
+            {!matches.length && <div className="quiet">{tr('没有匹配的图形')}</div>}
           </>
         ) : (
           layers.map((n) => {
-            const name = n.text || ('x' in n ? labels[n.kind] : '连线')
+            const name = n.text || ('x' in n ? tr(labels[n.kind]) : tr('连线'))
             if (!name.toLowerCase().includes(q)) return null
             return (
               <div key={n.id} className={`layer ${ids.includes(n.id) ? 'active' : ''}`}>
@@ -238,7 +244,7 @@ export function Library({
                   <button
                     type="button"
                     className="tiny"
-                    title={n.locked ? '解锁' : '锁定'}
+                    title={n.locked ? tr('解锁') : tr('锁定')}
                     onClick={() => lock(n.id)}
                   >
                     {n.locked ? <LockKeyhole /> : <LockKeyholeOpen />}

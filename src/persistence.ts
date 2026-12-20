@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { uid, type Project } from './model'
 import { parseProject } from './parse'
 import type { Workspace, DiskFile } from './projectFile'
@@ -33,7 +34,7 @@ async function transaction<T>(
     const tx = db.transaction('drafts', mode)
     let result: T
     tx.oncomplete = () => resolve(result)
-    tx.onabort = () => reject(tx.error ?? new Error('本地存储操作失败'))
+    tx.onabort = () => reject(tx.error ?? new Error(tr('本地存储操作失败')))
     work(tx.objectStore('drafts'), (value) => {
       result = value
     })
@@ -76,7 +77,7 @@ function change(update: (list: Recent[], store: IDBObjectStore) => Recent[]) {
             migrated.push(summary(entry, doc, 0))
             store.put(old.result, storageKey(entry.id))
           } catch (error) {
-            console.warn('旧草稿读取失败，已保留原记录', error)
+            console.warn(tr('旧草稿读取失败，已保留原记录'), error)
           }
         }
         save(migrated)
@@ -98,7 +99,7 @@ export async function restore(id: string) {
     const req = store.get(storageKey(id))
     req.onsuccess = () => done(req.result)
   })
-  if (!raw) throw new Error('找不到这份本机副本，请重新打开原文件')
+  if (!raw) throw new Error(tr('找不到这份本机副本，请重新打开原文件'))
   return parseProject(raw)
 }
 

@@ -1,3 +1,4 @@
+import { tr, language, type Message } from './i18n'
 import type { ReactNode } from 'react'
 import {
   AlignStartVertical,
@@ -71,14 +72,23 @@ const alignIcons = [
   AlignEndHorizontal,
   AlignVerticalSpaceAround,
 ]
-const alignLabels = ['左对齐', '水平居中', '右对齐', '水平分布', '顶对齐', '垂直居中', '底对齐', '垂直分布']
+const alignLabels: Message[] = [
+  '左对齐',
+  '水平居中',
+  '右对齐',
+  '水平分布',
+  '顶对齐',
+  '垂直居中',
+  '底对齐',
+  '垂直分布',
+]
 const order = [0, 1, 2, 6, 3, 4, 5, 7]
-const routes: [Route, string, LucideIcon][] = [
+const routes: [Route, Message, LucideIcon][] = [
   ['straight', '直线箭头', MoveUpRight],
   ['elbow', '折线箭头', CornerRightDown],
   ['curve', '曲线箭头', Spline],
 ]
-const styles = [
+const styles: [Message, string, string, string][] = [
   ['蓝色', '#e2efff', '#527dc6', '#24456d'],
   ['青绿', '#d9f5ed', '#279e86', '#10564b'],
   ['浅紫', '#f1e9ff', '#9368d0', '#572890'],
@@ -174,22 +184,22 @@ export function Ribbon({
   }
   function tools() {
     return (
-      <Section title="工具">
-        {tool('select', MousePointer2, '选择', '选择  V')}
-        {tool('hand', Hand, '平移', '平移  H')}
-        {tool('text', Type, '文本', '文本  T')}
+      <Section title={tr('工具')}>
+        {tool('select', MousePointer2, tr('选择'), tr('选择  V'))}
+        {tool('hand', Hand, tr('平移'), tr('平移  H'))}
+        {tool('text', Type, tr('文本'), tr('文本  T'))}
       </Section>
     )
   }
   const lines = (
-    <Section title="连接线">
+    <Section title={tr('连接线')}>
       {routes.map(([line, label, icon]) => (
         <Command
           key={line}
           icon={icon}
-          name={label.substring(0, 2)}
+          name={tr(({ straight: '直线', elbow: '折线', curve: '曲线' } as const)[line])}
           large
-          tip={`${label} · 拖动连接图形`}
+          tip={tr('{0} · 拖动连接图形', tr(label))}
           active={mode.tool === 'link' && mode.line === line}
           run={() => setMode({ tool: 'link', line })}
         />
@@ -197,19 +207,19 @@ export function Ribbon({
     </Section>
   )
   const insert = (
-    <Section title="插入">
-      <Command icon={ImagePlus} large name="图片" tip="插入本地图片" run={insertImage} />
-      {tool('math', Sigma, '公式', '插入 LaTeX 公式  F')}
+    <Section title={tr('插入')}>
+      <Command icon={ImagePlus} large name={tr('图片')} tip={tr('插入本地图片')} run={insertImage} />
+      {tool('math', Sigma, tr('公式'), tr('插入 LaTeX 公式  F'))}
     </Section>
   )
   const alignment = (
-    <Section title={units === 1 ? '相对画布对齐' : '对齐与分布'}>
+    <Section title={units === 1 ? tr('相对画布对齐') : tr('对齐与分布')}>
       <div className="r-matrix">
         {alignIcons.map((icon, i) => (
           <Command
             key={alignLabels[i]}
             icon={icon}
-            name={alignLabels[i]}
+            name={tr(alignLabels[i])}
             disabled={!units || (i % 4 === 3 && units < 3)}
             run={() => commit(alignNodes(doc, ids, aligns[order[i]]))}
           />
@@ -230,7 +240,7 @@ export function Ribbon({
               <button
                 key={k}
                 type="button"
-                title={`绘制${labels[k]}`}
+                title={tr('绘制{0}', tr(labels[k]))}
                 aria-pressed={mode.tool === k}
                 onClick={() => setMode({ ...mode, tool: k })}
               >
@@ -248,32 +258,32 @@ export function Ribbon({
   const sw = outline?.sw ?? defaults.sw ?? 2
   const dash = outline?.dash ?? defaults.dash ?? false
   return (
-    <div className="ribbon" role="toolbar" aria-label={`${tab}功能区`}>
+    <div className="ribbon" role="toolbar" aria-label={tr('{0}功能区', tr(tab))}>
       {tab === '开始' ? (
         <>
           {tools()}
           {lines}
-          <Section title="字体">
+          <Section title={tr('字体')}>
             <div className="r-stack">
               <div className="r-row">
                 <select
                   className="r-font"
-                  aria-label="字体"
+                  aria-label={tr('字体')}
                   disabled={noText}
                   value={currentFont}
                   onChange={(e) => format({ font: e.target.value })}
                 >
                   {[...new Set([...fonts, currentFont])].map((f) => (
                     <option key={f} value={f} style={{ fontFamily: f }}>
-                      {fontNames[f] || f}
+                      {language === 'en' ? f : fontNames[f] || f}
                     </option>
                   ))}
                 </select>
                 <input
                   type="number"
                   className="r-size"
-                  aria-label="字号"
-                  title="字号 (px)"
+                  aria-label={tr('字号')}
+                  title={tr('字号 (px)')}
                   min={1}
                   max={500}
                   key={currentSize}
@@ -295,10 +305,10 @@ export function Ribbon({
               <div className="r-row spaced">
                 {(
                   [
-                    ['bold', '加粗', Bold],
-                    ['italic', '斜体', Italic],
-                    ['underline', '下划线', Underline],
-                    ['strike', '删除线', Strikethrough],
+                    ['bold', tr('加粗'), Bold],
+                    ['italic', tr('斜体'), Italic],
+                    ['underline', tr('下划线'), Underline],
+                    ['strike', tr('删除线'), Strikethrough],
                   ] as const
                 ).map(([k, name, icon]) => {
                   const active = !!(text ? text[k] : defaults[k])
@@ -316,7 +326,7 @@ export function Ribbon({
                 <i className="divider" />
                 <ColorPicker
                   compact
-                  label="字色"
+                  label={tr('字色')}
                   disabled={noText && !math}
                   value={style?.ink ?? style?.stroke ?? defaults.ink ?? '#18243a'}
                   set={(ink) => format({ ink })}
@@ -324,7 +334,7 @@ export function Ribbon({
               </div>
             </div>
           </Section>
-          <Section title="段落">
+          <Section title={tr('段落')}>
             <div className="r-stack">
               <div className="r-row">
                 {[AlignLeft, TextAlignCenter, AlignRight].map((icon, i) => {
@@ -332,7 +342,7 @@ export function Ribbon({
                   return (
                     <Command
                       key={a}
-                      name={['文本左对齐', '文本居中', '文本右对齐'][i]}
+                      name={[tr('文本左对齐'), tr('文本居中'), tr('文本右对齐')][i]}
                       icon={icon}
                       disabled={noAlign}
                       active={align === a}
@@ -348,7 +358,7 @@ export function Ribbon({
                     return (
                       <Command
                         key={a}
-                        name={['文本靠上', '文本垂直居中', '文本靠下'][i]}
+                        name={[tr('文本靠上'), tr('文本垂直居中'), tr('文本靠下')][i]}
                         icon={icon}
                         disabled={noAlign}
                         active={valign === a}
@@ -359,10 +369,10 @@ export function Ribbon({
                 )}
               </div>
             </div>
-            <label className="r-spacing" title="行距">
+            <label className="r-spacing" title={tr('行距')}>
               <ListCollapse />
               <select
-                aria-label="行距"
+                aria-label={tr('行距')}
                 value={lineHeight}
                 disabled={noText}
                 onChange={(e) => format({ lineHeight: Number(e.target.value) })}
@@ -375,18 +385,18 @@ export function Ribbon({
               </select>
             </label>
           </Section>
-          <Section title="形状样式">
+          <Section title={tr('形状样式')}>
             <div className="r-stack">
               <div className="r-row">
                 <ColorPicker
-                  label="填充"
+                  label={tr('填充')}
                   transparent
                   value={target?.fill ?? defaults.fill ?? '#e2efff'}
                   disabled={noFill}
                   set={(fill) => format({ fill })}
                 />
                 <ColorPicker
-                  label="描边"
+                  label={tr('描边')}
                   value={outline?.stroke ?? defaults.stroke ?? '#527dc6'}
                   disabled={noLine}
                   set={(stroke) => format({ stroke })}
@@ -394,8 +404,8 @@ export function Ribbon({
               </div>
               <div className="r-row">
                 <select
-                  aria-label="描边宽度"
-                  title="描边宽度"
+                  aria-label={tr('描边宽度')}
+                  title={tr('描边宽度')}
                   disabled={noLine}
                   value={sw}
                   onChange={(e) => format({ sw: Number(e.target.value) })}
@@ -404,30 +414,30 @@ export function Ribbon({
                     .sort((a, b) => a - b)
                     .map((v) => (
                       <option key={v} value={v}>
-                        {v ? `${v} px` : '无描边'}
+                        {v ? `${v} px` : tr('无描边')}
                       </option>
                     ))}
                 </select>
                 <select
-                  aria-label="描边类型"
+                  aria-label={tr('描边类型')}
                   disabled={noLine}
                   value={dash ? '1' : '0'}
                   onChange={(e) => format({ dash: e.target.value === '1' })}
                 >
-                  <option value="0">实线</option>
-                  <option value="1">虚线</option>
+                  <option value="0">{tr('实线')}</option>
+                  <option value="1">{tr('虚线')}</option>
                 </select>
               </div>
             </div>
           </Section>
-          <Section title="快速样式">
+          <Section title={tr('快速样式')}>
             <div className="r-styles">
               {styles.map(([name, fill, stroke, ink]) => (
                 <button
                   type="button"
                   key={name}
                   disabled={noFill}
-                  title={`${name}样式`}
+                  title={tr('{0}样式', tr(name))}
                   style={{ background: fill, borderColor: stroke, color: ink }}
                   onClick={() => format({ fill, stroke, ink })}
                 >
@@ -443,7 +453,7 @@ export function Ribbon({
         <>
           {tools()}
           {insert}
-          {gallery('常用形状', [
+          {gallery(tr('常用形状'), [
             'rect',
             'round',
             'ellipse',
@@ -453,7 +463,7 @@ export function Ribbon({
             'cylinder',
             'frame',
           ])}
-          {gallery('多边形', [
+          {gallery(tr('多边形'), [
             'pentagon',
             'hex',
             'heptagon',
@@ -463,7 +473,7 @@ export function Ribbon({
             'star',
             'star8',
           ])}
-          {gallery('块箭头', [
+          {gallery(tr('块箭头'), [
             'arrow',
             'double',
             'upArrow',
@@ -474,26 +484,26 @@ export function Ribbon({
             'circularArrow',
           ])}
           {lines}
-          {gallery('标注', ['callout', 'ovalCallout', 'note', 'bracket'])}
-          {command('templates', LayoutTemplate, '选择模板')}
+          {gallery(tr('标注'), ['callout', 'ovalCallout', 'note', 'bracket'])}
+          {command('templates', LayoutTemplate, tr('选择模板'))}
         </>
       ) : (
         <>
           {tools()}
-          <Section title="剪贴板">
-            {command('paste', ClipboardPaste, '粘贴')}
-            {command('cut', Scissors, '剪切')}
-            {command('copy', Copy, '复制')}
-            {command('duplicate', CopyPlus, '副本')}
+          <Section title={tr('剪贴板')}>
+            {command('paste', ClipboardPaste, tr('粘贴'))}
+            {command('cut', Scissors, tr('剪切'))}
+            {command('copy', Copy, tr('复制'))}
+            {command('duplicate', CopyPlus, tr('副本'))}
           </Section>
           {alignment}
-          <Section title="组合">
-            {command('group', Group, '组合')}
-            {command('ungroup', Ungroup, '取消组合')}
+          <Section title={tr('组合')}>
+            {command('group', Group, tr('组合'))}
+            {command('ungroup', Ungroup, tr('取消组合'))}
           </Section>
-          <Section title="层次">
-            {command('front', ArrowUpToLine, '置于顶层')}
-            {command('back', ArrowDownToLine, '置于底层')}
+          <Section title={tr('层次')}>
+            {command('front', ArrowUpToLine, tr('置于顶层'))}
+            {command('back', ArrowDownToLine, tr('置于底层'))}
           </Section>
         </>
       )}

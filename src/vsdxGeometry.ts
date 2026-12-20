@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import type { Shape } from './model'
 import { shapePath } from './shapes'
 
@@ -5,7 +6,7 @@ type Point = [number, number]
 type RowType = 'RelMoveTo' | 'RelLineTo' | 'RelQuadBezTo' | 'RelCubBezTo' | 'RelEllipticalArcTo'
 
 function value(n: number) {
-  if (!Number.isFinite(n)) throw new Error('Visio 几何坐标无效')
+  if (!Number.isFinite(n)) throw new Error(tr('Visio 几何坐标无效'))
   return String(Number(n.toPrecision(13)))
 }
 
@@ -127,7 +128,7 @@ export function shapeGeometry(n: Shape, unit: number): string {
   const { kind, w, h } = n
   const width = w * unit,
     height = h * unit
-  if (![width, height].every((v) => Number.isFinite(v) && v > 0)) throw new Error('Visio 图形尺寸无效')
+  if (![width, height].every((v) => Number.isFinite(v) && v > 0)) throw new Error(tr('Visio 图形尺寸无效'))
   const path = new Path(width / height)
   const d = n.outline ?? shapePath(kind, 1, 1)
   if (d) {
@@ -259,7 +260,7 @@ export function shapeGeometry(n: Shape, unit: number): string {
       return path.xml(0, true)
     }
     default:
-      throw new Error(`图形 ${kind} 需要通过图片导出`)
+      throw new Error(tr('图形 {0} 需要通过图片导出', kind))
   }
   return path.xml()
 }

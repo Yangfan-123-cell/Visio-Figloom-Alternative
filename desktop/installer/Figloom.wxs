@@ -10,7 +10,7 @@
     <Icon Id="Figloom.ico" SourceFile="$(var.AppIcon)" />
     <Property Id="ARPPRODUCTICON" Value="Figloom.ico" />
     <Property Id="ARPNOMODIFY" Value="1" />
-    <Property Id="ARPCOMMENTS" Value="离线矢量绘图与论文框架图编辑器" />
+    <Property Id="ARPCOMMENTS" Value="Offline vector editor for research diagrams" />
     <Property Id="EDGEEXE" Secure="yes">
       <RegistrySearch Id="EdgePath" Root="HKLM" Type="file"
                       Key="SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe">
@@ -67,7 +67,7 @@
     <Component Id="ProjectFiles" Guid="ADC05C89-4B15-4981-B139-CF39FB1F0AD8" Directory="INSTALLFOLDER" Condition="EDGEEXE">
       <File Id="OpenProject" Source="$(var.ProjectLauncher)" />
       <RegistryValue Root="HKCU" Key="Software\Classes\.figloom" Type="string" Value="Figloom.Project" KeyPath="yes" />
-      <RegistryValue Root="HKCU" Key="Software\Classes\Figloom.Project" Type="string" Value="Figloom 工程" />
+      <RegistryValue Root="HKCU" Key="Software\Classes\Figloom.Project" Type="string" Value="Figloom Project" />
       <RegistryValue Root="HKCU" Key="Software\Classes\Figloom.Project\DefaultIcon" Type="string"
                      Value="&quot;[#FigloomIcon]&quot;,0" />
       <RegistryValue Root="HKCU" Key="Software\Classes\Figloom.Project\Application" Name="ApplicationName"

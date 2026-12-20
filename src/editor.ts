@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { image as checkImage } from './parse'
 import { bounds, clamp, type Kind, type Shape, type Project } from './model'
 import type { Point, Rect, Route } from './routing'
@@ -67,7 +68,7 @@ export function resized(b: Rect, dir: string, { x, y }: Point, aspect: boolean):
 export function loadImage(file: File): Promise<{ src: string; w: number; h: number }> {
   return new Promise((resolve, reject) => {
     if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 15 * 1024 * 1024) {
-      reject(new Error('请选择 15 MB 以内的 PNG、JPG 或 WebP 图片'))
+      reject(new Error(tr('请选择 15 MB 以内的 PNG、JPG 或 WebP 图片')))
       return
     }
     const reader = new FileReader()
@@ -77,14 +78,14 @@ export function loadImage(file: File): Promise<{ src: string; w: number; h: numb
         const k = Math.min(1, 320 / Math.max(img.width, img.height))
         resolve({ src: img.src, w: img.width * k, h: img.height * k })
       }
-      img.onerror = () => reject(new Error('无法解码图片'))
+      img.onerror = () => reject(new Error(tr('无法解码图片')))
       try {
         img.src = checkImage(reader.result)
       } catch {
-        reject(new Error('图片内容与文件格式不匹配，请另存为有效的 PNG、JPG 或 WebP'))
+        reject(new Error(tr('图片内容与文件格式不匹配，请另存为有效的 PNG、JPG 或 WebP')))
       }
     }
-    reader.onerror = () => reject(new Error('读取图片失败'))
+    reader.onerror = () => reject(new Error(tr('读取图片失败')))
     reader.readAsDataURL(file)
   })
 }

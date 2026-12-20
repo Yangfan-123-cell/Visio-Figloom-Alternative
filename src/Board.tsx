@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { useRef, useState, useMemo, useLayoutEffect, type RefObject, type PointerEvent as PE } from 'react'
 import { formatEdge, type Format } from './format'
 import { paperBounds } from './expand'
@@ -331,7 +332,7 @@ export function Board(props: Props) {
   return (
     <div
       role="application"
-      aria-label="绘图区域"
+      aria-label={tr('绘图区域')}
       className={`stage ${settings.points ? 'dots' : ''}`}
       style={{
         cursor:
@@ -517,7 +518,7 @@ export function Board(props: Props) {
                     strokeWidth={1 / scale}
                     cursor={link.kind === 'curve' ? 'grab' : 'move'}
                   >
-                    <title>{link.kind === 'curve' ? '拖动调整曲线弧度' : '拖动调整连线路径'}</title>
+                    <title>{link.kind === 'curve' ? tr('拖动调整曲线弧度') : tr('拖动调整连线路径')}</title>
                   </circle>
                 ))}
               </>

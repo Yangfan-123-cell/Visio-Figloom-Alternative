@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { useId } from 'react'
 import { Glyph } from './Glyph'
 import { renderFormula } from './math'
@@ -123,7 +124,7 @@ function Formula({ n }: { n: Shape }) {
       <g>
         <title>{error}</title>
         <text x={n.w / 2} y={n.h / 2 + 5} textAnchor="middle" fontSize="16" fill="#b4233c">
-          LaTeX 错误
+          {tr('LaTeX 错误')}
         </text>
       </g>
     )

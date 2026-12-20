@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import type { Project, Shape } from './model'
 import { visioDrawing } from './vsdx'
 
@@ -74,7 +75,7 @@ function prepare(source: SVGSVGElement, options: ExportOptions) {
   for (const key of ['style', 'class', 'id', 'tabindex', 'xmlns']) svg.removeAttribute(key)
   const box = viewport(svg, options.crop)
   const { x, y, width, height } = box
-  if (width <= 0 || height <= 0) throw new Error('无法导出空尺寸画布')
+  if (width <= 0 || height <= 0) throw new Error(tr('无法导出空尺寸画布'))
   const heightMM = (options.widthMM * height) / width
   svg.setAttribute('viewBox', `${x} ${y} ${width} ${height}`)
   svg.setAttribute('width', mm(options.widthMM))
@@ -102,13 +103,13 @@ function serialize(svg: SVGSVGElement) {
 async function printFigure(svg: SVGSVGElement, name: string, widthMM: number, heightMM: number) {
   const frame = document.createElement('iframe')
   frame.style.cssText = 'position:fixed;left:-10000px;top:0;border:0;pointer-events:none'
-  frame.title = '打印图形'
+  frame.title = tr('打印图形')
   document.body.append(frame)
   const cleanup = () => frame.remove()
   try {
     const doc = frame.contentDocument
     const win = frame.contentWindow
-    if (!doc || !win) throw new Error('浏览器未能创建打印窗口')
+    if (!doc || !win) throw new Error(tr('浏览器未能创建打印窗口'))
     doc.title = name
     const style = doc.createElement('style')
     style.textContent = `@page { size: ${mm(widthMM)} ${mm(heightMM)}; margin: 0; }
@@ -129,14 +130,15 @@ async function printFigure(svg: SVGSVGElement, name: string, widthMM: number, he
     win.print()
   } catch (error) {
     cleanup()
-    if (error instanceof DOMException) throw new Error('打印失败，请检查内嵌图片是否有效', { cause: error })
+    if (error instanceof DOMException)
+      throw new Error(tr('打印失败，请检查内嵌图片是否有效'), { cause: error })
     throw error
   }
 }
 
 async function raster(svg: SVGSVGElement, width: number, height: number, mime: 'image/jpeg' | 'image/png') {
   if (width > 32767 || height > 32767 || width * height > 64_000_000)
-    throw new Error('输出图像过大，请降低 DPI、减小宽度或改用 SVG')
+    throw new Error(tr('输出图像过大，请降低 DPI、减小宽度或改用 SVG'))
   svg.setAttribute('width', String(width))
   svg.setAttribute('height', String(height))
   const url = URL.createObjectURL(serialize(svg))
@@ -148,17 +150,18 @@ async function raster(svg: SVGSVGElement, width: number, height: number, mime: '
     canvas.width = width
     canvas.height = height
     const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('无法创建导出画布，请降低 DPI 后重试')
+    if (!ctx) throw new Error(tr('无法创建导出画布，请降低 DPI 后重试'))
     if (mime === 'image/jpeg') {
       ctx.fillStyle = 'white'
       ctx.fillRect(0, 0, width, height)
     }
     ctx.drawImage(image, 0, 0, width, height)
     const result = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, 0.98))
-    if (!result || result.type !== mime) throw new Error('图像编码失败，请降低 DPI 或改用 SVG')
+    if (!result || result.type !== mime) throw new Error(tr('图像编码失败，请降低 DPI 或改用 SVG'))
     return result
   } catch (error) {
-    if (error instanceof DOMException) throw new Error('导出失败，请检查内嵌图片是否有效', { cause: error })
+    if (error instanceof DOMException)
+      throw new Error(tr('导出失败，请检查内嵌图片是否有效'), { cause: error })
     throw error
   } finally {
     URL.revokeObjectURL(url)
@@ -203,7 +206,7 @@ async function withDensity(blob: Blob, dpi: number) {
     }
     pos = next
   }
-  throw new Error('PNG 文件数据不完整')
+  throw new Error(tr('PNG 文件数据不完整'))
 }
 
 // 单页 PDF 直接嵌入 JPEG，不重复编码。所有偏移量按实际字节数累计。
@@ -245,7 +248,7 @@ function jpegPage(image: Blob, width: number, height: number, widthMM: number, h
 // 只渲染没有对应原生 Visio 几何的图元，保留对象边界与透明背景。
 async function picture(source: SVGSVGElement, n: Shape, unit: number) {
   const original = source.querySelector<SVGGElement>(`g[data-item="${CSS.escape(n.id)}"]`)
-  if (!original) throw new Error('找不到要导出的图片')
+  if (!original) throw new Error(tr('找不到要导出的图片'))
   const group = original.cloneNode(true) as SVGGElement
   for (const el of group.querySelectorAll('[data-ui]')) el.remove()
   group.removeAttribute('transform')
@@ -266,7 +269,7 @@ export async function exportFigure(
 ): Promise<void> {
   const { name } = project
   const { format, widthMM, dpi } = options
-  if (!(widthMM > 0 && Number.isFinite(widthMM))) throw new Error('请输入有效的导出宽度')
+  if (!(widthMM > 0 && Number.isFinite(widthMM))) throw new Error(tr('请输入有效的导出宽度'))
   await document.fonts.ready
   const { svg, heightMM } = prepare(source, options)
   if (format === 'VSDX') {
@@ -286,7 +289,7 @@ export async function exportFigure(
   }
   if (format === 'print') return printFigure(svg, name, widthMM, heightMM)
   if (format === 'SVG') return download(serialize(svg), `${name}.svg`)
-  if (!(dpi >= 1 && dpi <= 65535)) throw new Error('请输入有效的 DPI')
+  if (!(dpi >= 1 && dpi <= 65535)) throw new Error(tr('请输入有效的 DPI'))
   const width = Math.max(1, Math.round((widthMM * dpi) / 25.4))
   const height = Math.max(1, Math.round((heightMM * dpi) / 25.4))
   const image = await raster(svg, width, height, format === 'PNG' ? 'image/png' : 'image/jpeg')

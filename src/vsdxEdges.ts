@@ -1,8 +1,9 @@
+import { tr } from './i18n'
 import { pathOf, sides, type Project, type End, type Edge } from './model.ts'
 import type { Point } from './routing.ts'
 
 function number(value: number) {
-  if (!Number.isFinite(value)) throw new Error('连线包含无效坐标')
+  if (!Number.isFinite(value)) throw new Error(tr('连线包含无效坐标'))
   return Math.abs(value) < 5e-11 ? '0' : value.toFixed(10).replace(/\.?0+$/, '')
 }
 
@@ -12,7 +13,7 @@ function cell(name: string, value: string | number, formula?: string) {
 }
 
 function color(value: string) {
-  if (!/^#[0-9a-f]{6}$/i.test(value)) throw new Error('无效的 Visio 连线颜色')
+  if (!/^#[0-9a-f]{6}$/i.test(value)) throw new Error(tr('无效的 Visio 连线颜色'))
   return value
 }
 
@@ -141,7 +142,7 @@ export function visioEdges(
   const connects: string[] = []
   function id(key: string) {
     const n = ids.get(key)
-    if (!n || !Number.isSafeInteger(n) || n < 0) throw new Error('缺少有效的 Visio 图形编号')
+    if (!n || !Number.isSafeInteger(n) || n < 0) throw new Error(tr('缺少有效的 Visio 图形编号'))
     return n
   }
   const shapes = doc.edges.map((e) => {

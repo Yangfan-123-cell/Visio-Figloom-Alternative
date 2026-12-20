@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { Check, ChevronDown } from 'lucide-react'
 import {
   useCallback,
@@ -125,7 +126,7 @@ function Panel({ value, label, set, transparent, close, trigger }: PanelProps) {
     <dialog
       open
       ref={panel}
-      aria-label={label.endsWith('颜色') ? label : `${label}颜色`}
+      aria-label={label.toLowerCase().endsWith(tr('颜色').toLowerCase()) ? label : tr('{0}颜色', label)}
       className="cp-panel"
       onPointerDown={(e) => {
         if (e.target instanceof Element && !e.target.closest('button, input, label')) e.preventDefault()
@@ -147,11 +148,11 @@ function Panel({ value, label, set, transparent, close, trigger }: PanelProps) {
       onPaste={(e) => e.stopPropagation()}
     >
       <div className="cp-heading">
-        <strong>主题颜色</strong>
+        <strong>{tr('主题颜色')}</strong>
         {transparent && (
           <button type="button" aria-pressed={current === 'none'} onClick={() => apply('none')}>
             <Chip value="none" />
-            透明
+            {tr('透明')}
           </button>
         )}
       </div>
@@ -181,8 +182,8 @@ function Panel({ value, label, set, transparent, close, trigger }: PanelProps) {
         ))}
       </div>
       <div className="cp-heading">
-        <strong>自定义颜色</strong>
-        <span className="cp-preview" title="原色 / 新颜色">
+        <strong>{tr('自定义颜色')}</strong>
+        <span className="cp-preview" title={tr('原色 / 新颜色')}>
           <Chip value={value} />
           <Chip value={current} />
         </span>
@@ -190,7 +191,11 @@ function Panel({ value, label, set, transparent, close, trigger }: PanelProps) {
       <button
         type="button"
         className="cp-sv"
-        aria-label={`饱和度 ${Math.round(hsv.s * 100)}%，明度 ${Math.round(hsv.v * 100)}%，方向键调节`}
+        aria-label={tr(
+          '饱和度 {0}%，明度 {1}%，方向键调节',
+          Math.round(hsv.s * 100),
+          Math.round(hsv.v * 100),
+        )}
         style={{ backgroundColor: `hsl(${hsv.h} 100% 50%)` }}
         onPointerDown={(e) => {
           if (e.button === 0) {
@@ -218,7 +223,7 @@ function Panel({ value, label, set, transparent, close, trigger }: PanelProps) {
       <input
         className="cp-hue"
         type="range"
-        aria-label="色相"
+        aria-label={tr('色相')}
         min={0}
         max={360}
         value={hsv.h}
@@ -249,15 +254,15 @@ function Panel({ value, label, set, transparent, close, trigger }: PanelProps) {
       </div>
       {input?.invalid && (
         <span className="cp-error" role="alert">
-          {input.index === 0 ? '请输入六位十六进制色值' : 'RGB 通道取值为 0 至 255 的整数'}
+          {input.index === 0 ? tr('请输入六位十六进制色值') : tr('RGB 通道取值为 0 至 255 的整数')}
         </span>
       )}
       <div className="cp-actions">
         <button type="button" className="secondary" onClick={dismiss}>
-          取消
+          {tr('取消')}
         </button>
         <button type="button" className="primary" disabled={input?.invalid} onClick={() => apply(current)}>
-          应用
+          {tr('应用')}
         </button>
       </div>
     </dialog>

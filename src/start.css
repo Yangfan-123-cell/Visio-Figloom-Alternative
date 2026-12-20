@@ -62,7 +62,10 @@
   gap: 20px;
   font-size: 15px;
 }
-.start-bar > span {
+.start-bar .local-workspace {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
   gap: 8px;
   color: #607381;
 }
@@ -411,7 +414,14 @@
   .start-bar > div {
     gap: 12px;
   }
-  .start-bar > span {
+  .start-bar .local-workspace {
+    display: none;
+  }
+  .start-bar .start-controls {
+    gap: 6px;
+  }
+  .start-bar .start-back {
+    padding: 7px;
     font-size: 12px;
   }
   .recent-open {

@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import type { LiteElement } from 'mathjax-full/js/adaptors/lite/Element.js'
 import { liteAdaptor } from 'mathjax-full/js/adaptors/liteAdaptor.js'
 import { RegisterHTMLHandler } from 'mathjax-full/js/handlers/html.js'
@@ -55,39 +56,39 @@ const geometry = new Set([
   'stroke-dasharray',
 ])
 function clean(node: LiteElement) {
-  if (node.kind === 'text') throw new Error('公式字库缺少该字符，请改用普通文本标注')
-  if (!shapes.has(node.kind)) throw new Error('公式包含不支持的元素')
+  if (node.kind === 'text') throw new Error(tr('公式字库缺少该字符，请改用普通文本标注'))
+  if (!shapes.has(node.kind)) throw new Error(tr('公式包含不支持的元素'))
   for (const { name, value } of adaptor.allAttributes(node)) {
     if (name === 'fill' || name === 'stroke') {
-      if (value !== 'currentColor' && value !== 'none') throw new Error('请使用图形属性设置公式颜色')
+      if (value !== 'currentColor' && value !== 'none') throw new Error(tr('请使用图形属性设置公式颜色'))
     } else if (!geometry.has(name)) {
       adaptor.removeAttribute(node, name)
     } else if (!/^[\w.,+() -]*$/.test(value) || /url|NaN|Infinity/i.test(value)) {
-      throw new Error('公式的图形参数无效')
+      throw new Error(tr('公式的图形参数无效'))
     }
   }
   for (const child of node.children) {
-    if (!('children' in child)) throw new Error('公式包含非矢量内容')
+    if (!('children' in child)) throw new Error(tr('公式包含非矢量内容'))
     clean(child)
   }
 }
 
 function typeset(source: string): Formula {
-  if (!source) throw new Error('请输入 LaTeX 公式')
+  if (!source) throw new Error(tr('请输入 LaTeX 公式'))
   // 独立标签不使用跨公式状态、用户指定的 MathML 属性或由输入控制展开规模的环境。
   if (
     /\\(?:DeclareMathOperator|mmlToken|label|ref|eqref|tag|sideset|pmb)(?![a-zA-Z])|align(?:ed)?at/.test(
       source,
     )
   ) {
-    throw new Error('该命令或环境不支持独立公式，请使用 operatorname 或 aligned 等写法')
+    throw new Error(tr('该命令或环境不支持独立公式，请使用 operatorname 或 aligned 等写法'))
   }
   input.reset()
   const root = adaptor.firstChild(math.convert(source, { display: true }))
-  if (root?.kind !== 'svg' || !('children' in root)) throw new Error('无法生成公式')
+  if (root?.kind !== 'svg' || !('children' in root)) throw new Error(tr('无法生成公式'))
   const box = String(adaptor.getAttribute(root, 'viewBox')).split(' ').map(Number)
   if (box.length !== 4 || !box.every(Number.isFinite) || box[2] <= 0 || box[3] <= 0) {
-    throw new Error('公式尺寸无效，请检查表达式')
+    throw new Error(tr('公式尺寸无效，请检查表达式'))
   }
   clean(root)
   // 斜体 j 等字形会略超出排版框，嵌套 SVG 默认裁剪，四边预留少量空间。
@@ -108,7 +109,7 @@ function invalid(error: string): Formula {
 }
 
 export function renderFormula(tex: string): Formula {
-  if (typeof tex !== 'string' || tex.length > 1024) return invalid('单个公式最多支持 1024 个字符')
+  if (typeof tex !== 'string' || tex.length > 1024) return invalid(tr('单个公式最多支持 1024 个字符'))
   let source = tex.trim()
   for (const [left, right] of [
     ['$$', '$$'],
@@ -127,9 +128,9 @@ export function renderFormula(tex: string): Formula {
   try {
     result = typeset(source)
   } catch (err) {
-    result = invalid(err instanceof Error ? err.message : 'LaTeX 公式解析失败')
+    result = invalid(err instanceof Error ? err.message : tr('LaTeX 公式解析失败'))
   }
-  if (result.svg.length <= 65536) {
+  if (!result.error && result.svg.length <= 65536) {
     if (cache.size >= 96) cache.delete(cache.keys().next().value ?? '')
     cache.set(source, result)
   }

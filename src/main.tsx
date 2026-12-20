@@ -1,3 +1,4 @@
+import { tr, type Message, changeLanguage, language } from './i18n'
 import { useCallback, useState, useRef, useLayoutEffect, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -16,6 +17,7 @@ import {
   Scan,
   LayoutTemplate,
   Keyboard,
+  Globe,
   FilePlus2,
   FolderOpen,
   Save,
@@ -61,7 +63,7 @@ import './style.css'
 import { Ribbon, tabs, type Tab } from './Ribbon'
 import { formatNode, type Format } from './format'
 import { paperBounds, expandPaper } from './expand'
-const commands: Record<string, [string, string?, ReactNode?]> = {
+const commands: Record<string, [Message, string?, ReactNode?]> = {
   home: ['首页与最近使用', '', <House key="home" />],
   new: ['新建画布', '', <FilePlus2 key="FilePlus2" />],
   templates: ['模板库', '', <LayoutTemplate key="LayoutTemplate" />],
@@ -140,7 +142,8 @@ function App() {
   const [entry, setEntry] = useState<Entry>()
   const [reading, setReading] = useState(false)
   const [choice, setChoice] = useState<{ file: File; drawing: VisioFile }>()
-  const [warning, warn] = useState('')
+  const [warning, warn] = useState<Message[]>([])
+  const [locale, setLocale] = useState(language)
   const [timeline, setTimeline] = useState<{ past: Project[]; now: Project; next: Project[] }>({
     past: [],
     now: initial,
@@ -212,15 +215,15 @@ function App() {
   }, [home])
   useLayoutEffect(() => {
     if (!entry || home) return
-    rememberView(entry.id, { view, settings }).catch(() => notify('未能记住视图位置，请手动保存工程'))
+    rememberView(entry.id, { view, settings }).catch(() => notify(tr('未能记住视图位置，请手动保存工程')))
   }, [entry, home, view, settings, notify])
   const lastSaved = useRef<Project | undefined>(undefined)
   useLayoutEffect(() => {
-    if (home || !entry) {
-      document.title = '开始 · Figloom'
-      return
-    }
-    document.title = `${doc.name} · Figloom`
+    document.title =
+      home || !entry ? (locale === 'en' ? 'Home · Figloom' : '开始 · Figloom') : `${doc.name} · Figloom`
+  }, [home, entry, locale, doc.name])
+  useLayoutEffect(() => {
+    if (home || !entry) return
     if (doc.autoExpand !== false) {
       // 以实际字形的边界补足图元框。大字号、多行和连线标签可能超出其几何边界。
       const box = svg.current?.querySelector<SVGGElement>('g[data-content]')?.getBBox()
@@ -251,7 +254,7 @@ function App() {
       .catch(() => {
         if (doc !== lastSaved.current) return
         status('error')
-        notify('自动保存失败，请用 Ctrl S 保存工程文件')
+        notify(tr('自动保存失败，请用 Ctrl S 保存工程文件'))
       })
   }, [doc, notify, stage, entry, home])
 
@@ -262,11 +265,16 @@ function App() {
   function reset() {
     setMode({ ...mode, tool: 'select' })
   }
-  function replace(next: Project, nextEntry: Entry = { id: uid() }, notice = '', workspace?: Workspace) {
+  function replace(
+    next: Project,
+    nextEntry: Entry = { id: uid() },
+    notice: Message[] = [],
+    workspace?: Workspace,
+  ) {
     if (
       entry &&
       saved === 'error' &&
-      !window.confirm('当前草稿未能自动保存。切换工程将丢失未保存到文件的修改，仍要继续吗？')
+      !window.confirm(tr('当前草稿未能自动保存。切换工程将丢失未保存到文件的修改，仍要继续吗？'))
     )
       return
     generation.current++
@@ -294,11 +302,11 @@ function App() {
       latest.current.replace(
         doc,
         { id: item.id, file: item.file, source: item.source, disk: item.disk },
-        '',
+        [],
         workspace,
       )
     } catch (e) {
-      notify(e instanceof Error ? e.message : '无法读取本机草稿')
+      notify(e instanceof Error ? e.message : tr('无法读取本机草稿'))
     } finally {
       setReading(false)
     }
@@ -333,7 +341,7 @@ function App() {
   async function imported(
     f: File,
     project: Project,
-    notice = '',
+    notice: Message[] = [],
     page = 0,
     workspace?: Workspace,
     disk?: DiskFile,
@@ -345,7 +353,7 @@ function App() {
       const item = (await recent()).find((e) => e.source === source)
       if (item && JSON.stringify(await restore(item.id)) === JSON.stringify(project)) id = item.id
     } catch (error) {
-      console.warn('无法核对最近工程，将打开独立副本', error)
+      console.warn(tr('无法核对最近工程，将打开独立副本'), error)
     }
     latest.current.replace(project, { id, file: f.name, source, disk }, notice, workspace)
   }
@@ -357,7 +365,7 @@ function App() {
       setChoice(undefined)
     } catch (e) {
       setChoice(undefined)
-      notify(e instanceof Error ? e.message : '无法打开 Visio 页面')
+      notify(e instanceof Error ? e.message : tr('无法打开 Visio 页面'))
     } finally {
       setReading(false)
     }
@@ -372,7 +380,7 @@ function App() {
         setReading(true)
         const { project, workspace } = readProject(await f.text())
         const target = handle && /\.figloom$/i.test(f.name) ? diskFile(handle, f) : undefined
-        if (generation.current === atStart) await imported(f, project, '', 0, workspace, target)
+        if (generation.current === atStart) await imported(f, project, [], 0, workspace, target)
       } else if (/\.vsdx$/i.test(f.name)) {
         setReading(true)
         const drawing = await readVisio(f)
@@ -380,13 +388,13 @@ function App() {
         if (drawing.pages.length === 1) await choosePage(f, drawing, 0)
         else setChoice({ file: f, drawing })
       } else if (home || /\.vsd[m]?$/i.test(f.name)) {
-        throw new Error('请选择 .figloom.json、.figloom 或 .vsdx 文件')
+        throw new Error(tr('请选择 .figloom.json、.figloom 或 .vsdx 文件'))
       } else {
         const bitmap = await loadImage(f)
         if (generation.current === atStart) latest.current.insert('image', p, bitmap)
       }
     } catch (e) {
-      notify(e instanceof Error ? e.message : '无法读取文件')
+      notify(e instanceof Error ? e.message : tr('无法读取文件'))
     } finally {
       setReading(false)
     }
@@ -403,7 +411,7 @@ function App() {
     } catch (e) {
       if (canceled(e)) return
       if (e instanceof DOMException && e.name === 'SecurityError') file.current?.click()
-      else notify('无法打开文件选择器，可将工程拖入窗口')
+      else notify(tr('无法打开文件选择器，可将工程拖入窗口'))
     }
   }
   async function write(asCopy: boolean) {
@@ -415,23 +423,23 @@ function App() {
       const disk = await saveProject(doc, { view, settings }, asCopy ? undefined : entry.disk, filename)
       if (generationAtStart !== generation.current) return
       if (!disk) {
-        notify('已下载 .figloom 工程副本')
+        notify(tr('已下载 .figloom 工程副本'))
         return
       }
       const { name } = disk.handle
       const source = JSON.stringify([name, disk.size, disk.modified, 0])
       lastSaved.current = undefined
       setEntry({ ...entry, disk, file: name, source })
-      notify(`已保存工程 · ${name}`)
+      notify(tr('已保存工程 · {0}', name))
     } catch (e) {
       if (canceled(e)) return
       if (e instanceof DOMException) {
         notify(
           e.name === 'NotFoundError'
-            ? '原文件已移动或删除，请使用「另存为」'
-            : '无法写入文件，请使用「另存为」或「下载工程副本」',
+            ? tr('原文件已移动或删除，请使用「另存为」')
+            : tr('无法写入文件，请使用「另存为」或「下载工程副本」'),
         )
-      } else notify(e instanceof Error ? e.message : '保存失败，请另存工程')
+      } else notify(e instanceof Error ? e.message : tr('保存失败，请另存工程'))
     } finally {
       setWriting(false)
     }
@@ -450,9 +458,9 @@ function App() {
           .then((list) => {
             const item = list.find((d) => d.id !== entry?.id)
             if (item) void resume(item)
-            else notify('没有上一个草稿')
+            else notify(tr('没有上一个草稿'))
           })
-          .catch(() => notify('无法读取上一个草稿'))
+          .catch(() => notify(tr('无法读取上一个草稿')))
         break
       case 'new':
         replace(blank())
@@ -495,13 +503,13 @@ function App() {
         if (!ids.length) break
         clipboard.current = { ids, doc, offset: 24 }
         if (key === 'cut') commit(remove(doc, unlocked), [])
-        else notify('已复制所选对象')
+        else notify(tr('已复制所选对象'))
         break
       case 'duplicate':
       case 'paste': {
         const source = key === 'paste' ? clipboard.current : { doc, ids, offset: 24 }
         if (!source) {
-          notify('请先复制图形')
+          notify(tr('请先复制图形'))
           break
         }
         if (!source.ids.length) break
@@ -681,7 +689,7 @@ function App() {
           ) : (
             <button type="button" key={key} disabled={disabled(key)} onClick={() => action(key)}>
               {commands[key][2]}
-              {commands[key][0]}
+              {tr(commands[key][0])}
               <small>{checks[key] ? <Check /> : commands[key][1]}</small>
             </button>
           ),
@@ -690,10 +698,28 @@ function App() {
     )
   }
   const toggle = (k: string) => show(menu === k ? '' : k)
+  const nextLocale = locale === 'en' ? 'zh-CN' : 'en'
+  const languageButton = (
+    <button
+      className="language-switch"
+      type="button"
+      lang={nextLocale}
+      title={nextLocale === 'en' ? 'Switch to English' : '切换到简体中文'}
+      onClick={() => {
+        changeLanguage(nextLocale)
+        setLocale(nextLocale)
+        tell('')
+      }}
+    >
+      <Globe aria-hidden="true" />
+      {nextLocale === 'en' ? 'English' : '简体中文'}
+    </button>
+  )
   return (
     <>
       {home ? (
         <Start
+          languageButton={languageButton}
           create={replace}
           pick={pick}
           read={read}
@@ -706,15 +732,15 @@ function App() {
           <header>
             <button
               type="button"
-              title="返回首页与最近使用"
-              aria-label="返回首页"
+              title={tr('返回首页与最近使用')}
+              aria-label={tr('返回首页')}
               onClick={() => action('home')}
             >
               <Brand />
             </button>
             <i className="divider" />
             <nav>
-              {['文件', ...tabs, '编辑', '视图'].map((k) =>
+              {(['文件', ...tabs, '编辑', '视图'] as const).map((k) =>
                 tabs.includes(k as Tab) ? (
                   <button
                     type="button"
@@ -726,16 +752,17 @@ function App() {
                       setTab(k as Tab)
                     }}
                   >
-                    {k}
+                    {tr(k)}
                   </button>
                 ) : (
                   <div key={k} className="has-menu">
                     <button
                       type="button"
                       className={`menu-toggle ${menu === k ? 'active' : ''}`}
+                      aria-label={tr(k)}
                       onClick={() => toggle(k)}
                     >
-                      <span>{k}</span>
+                      <span>{tr(k)}</span>
                       {k === '文件' ? <Menu className="compact" /> : null}
                       <ChevronDown />
                     </button>
@@ -744,7 +771,7 @@ function App() {
                 ),
               )}
             </nav>
-            <button type="button" className="title" title="重命名" onClick={() => action('rename')}>
+            <button type="button" className="title" title={tr('重命名')} onClick={() => action('rename')}>
               <span>{doc.name}</span>
               <Pencil />
             </button>
@@ -752,7 +779,7 @@ function App() {
               <button
                 type="button"
                 className="tiny"
-                title="撤销  Ctrl Z"
+                title={tr('撤销  Ctrl Z')}
                 disabled={disabled('undo')}
                 onClick={() => action('undo')}
               >
@@ -761,37 +788,41 @@ function App() {
               <button
                 type="button"
                 className="tiny"
-                title="重做  Ctrl Y"
+                title={tr('重做  Ctrl Y')}
                 disabled={disabled('redo')}
                 onClick={() => action('redo')}
               >
                 <Redo2 />
               </button>
               <i className="divider" />
-              <span className={`save ${saved}`} title="草稿自动保存在本机，可从首页继续编辑">
+              <span className={`save ${saved}`} title={tr('草稿自动保存在本机，可从首页继续编辑')}>
                 {saved === 'error' ? <CloudOff /> : saved === 'saved' ? <HardDrive /> : <Loader />}
                 <span>
-                  {saved === 'error' ? '草稿保存失败' : saved === 'saved' ? '草稿已保存' : '草稿保存中'}
+                  {saved === 'error'
+                    ? tr('草稿保存失败')
+                    : saved === 'saved'
+                      ? tr('草稿已保存')
+                      : tr('草稿保存中')}
                 </span>
               </span>
               <button
                 type="button"
                 className="save-project secondary"
-                aria-label="保存工程"
+                aria-label={tr('保存工程')}
                 title={
                   entry?.disk
-                    ? `保存到 ${entry.disk.handle.name}  Ctrl S\n另存为  Ctrl Shift S`
-                    : '保存 .figloom 工程到本地文件夹  Ctrl S'
+                    ? tr('保存到 {0}  Ctrl S\n另存为  Ctrl Shift S', entry.disk.handle.name)
+                    : tr('保存 .figloom 工程到本地文件夹  Ctrl S')
                 }
                 disabled={writing}
                 onClick={() => action('save')}
               >
                 <Save />
-                <span>{writing ? '正在写入…' : '保存'}</span>
+                <span>{writing ? tr('正在写入…') : tr('保存')}</span>
               </button>
               <button type="button" className="primary" onClick={() => action('export')}>
                 <Download />
-                导出
+                {tr('导出')}
               </button>
             </div>
           </header>
@@ -799,11 +830,13 @@ function App() {
             {...{ tab, doc, ids, mode, setMode, commit, action, disabled, defaults, setDefaults }}
             insertImage={() => add('image')}
           />
-          {warning && (
+          {warning.length > 0 && (
             <div className="visio-warning" role="status">
-              <span>Visio 导入提示　{warning}</span>
-              <button type="button" onClick={() => warn('')}>
-                知道了
+              <span>
+                {tr('Visio 导入提示')}　{warning.map((key) => tr(key)).join(locale === 'en' ? '. ' : '，')}
+              </span>
+              <button type="button" onClick={() => warn([])}>
+                {tr('知道了')}
               </button>
             </div>
           )}
@@ -842,27 +875,32 @@ function App() {
               {mode.tool !== 'select' && (
                 <div className="hint">
                   {mode.tool === 'link'
-                    ? '拖动连接图形，按 Alt 自由放置'
+                    ? tr('拖动连接图形，按 Alt 自由放置')
                     : mode.tool === 'hand'
-                      ? '拖动画布平移'
-                      : `点击或拖动绘制${labels[mode.tool]}`}
-                  　Esc 退出
+                      ? tr('拖动画布平移')
+                      : tr('点击或拖动绘制{0}', tr(labels[mode.tool]))}
+                  　{tr('Esc 退出')}
                 </div>
               )}
               <div className="bottom left">
-                <button type="button" title="图形库" className="floating tiny" onClick={() => action('left')}>
+                <button
+                  type="button"
+                  title={tr('图形库')}
+                  className="floating tiny"
+                  onClick={() => action('left')}
+                >
                   <PanelLeft />
                 </button>
                 <button type="button" className="floating templates" onClick={() => action('templates')}>
                   <LayoutTemplate />
-                  模板库
+                  {tr('模板库')}
                 </button>
               </div>
               <div className="bottom right">
                 <div className="floating row zoom">
                   <button
                     type="button"
-                    title="缩小"
+                    title={tr('缩小')}
                     className="tiny"
                     onClick={() => setView(zoomAt(view, view.zoom / 1.2))}
                   >
@@ -870,14 +908,14 @@ function App() {
                   </button>
                   <button
                     type="button"
-                    title="实际大小"
+                    title={tr('实际大小')}
                     onClick={() => setView({ zoom: 1 / scaleOf(doc, stage), x: 0, y: 0 })}
                   >
                     {Math.round(scale * 100)}%
                   </button>
                   <button
                     type="button"
-                    title="放大"
+                    title={tr('放大')}
                     className="tiny"
                     onClick={() => setView(zoomAt(view, view.zoom * 1.2))}
                   >
@@ -887,7 +925,7 @@ function App() {
                   <button
                     type="button"
                     className="tiny"
-                    title="适应画布  Ctrl 0"
+                    title={tr('适应画布  Ctrl 0')}
                     onClick={() => setView(fit)}
                   >
                     <Scan />
@@ -895,7 +933,7 @@ function App() {
                 </div>
                 <button
                   type="button"
-                  title="属性面板"
+                  title={tr('属性面板')}
                   className="floating tiny"
                   onClick={() => action('right')}
                 >
@@ -925,14 +963,25 @@ function App() {
             <span className="count">
               <i className="dot" />
               {ids.length
-                ? `已选择 ${ids.length} 项`
-                : `${doc.nodes.length} 个图形　${doc.edges.length} 条连线`}
+                ? tr('已选择 {0} 项', ids.length)
+                : [
+                    locale === 'en' && doc.nodes.length === 1
+                      ? '1 shape'
+                      : tr('{0} 个图形', doc.nodes.length),
+                    locale === 'en' && doc.edges.length === 1
+                      ? '1 connector'
+                      : tr('{0} 条连线', doc.edges.length),
+                  ].join(locale === 'en' ? ' · ' : '　')}
             </span>
-            <span className="tips">滚轮缩放　·　空格拖动画布　·　双击编辑文字</span>
-            <button className="help" type="button" title="快捷键" onClick={() => open('help')}>
-              <Keyboard />
-              快捷键
-            </button>
+            <span className="tips">{tr('滚轮缩放　·　空格拖动画布　·　双击编辑文字')}</span>
+            <div className="footer-controls">
+              {languageButton}
+              <i className="divider" />
+              <button className="help" type="button" title={tr('快捷键')} onClick={() => open('help')}>
+                <Keyboard />
+                <span>{tr('快捷键')}</span>
+              </button>
+            </div>
           </footer>
           {menu === 'context' && popup('context')}
           {dialog && (
@@ -950,8 +999,8 @@ function App() {
         </>
       )}
       {choice && (
-        <Modal title="选择 Visio 页面" close={() => setChoice(undefined)} busy={reading}>
-          <div className="quiet">一次打开一页，其他页面仍保留在原文件中。</div>
+        <Modal title={tr('选择 Visio 页面')} close={() => setChoice(undefined)} busy={reading}>
+          <div className="quiet">{tr('一次打开一页，其他页面仍保留在原文件中。')}</div>
           <div className="visio-pages">
             {choice.drawing.pages.map((page, i) => (
               <button
@@ -963,7 +1012,7 @@ function App() {
                 <FileText />
                 <span>
                   {page.name}
-                  {page.background ? '（背景页）' : ''}
+                  {page.background ? tr('（背景页）') : ''}
                 </span>
               </button>
             ))}
@@ -971,8 +1020,8 @@ function App() {
         </Modal>
       )}
       {reading && !choice && (
-        <Modal title="正在打开文件…" busy close={() => {}}>
-          <div className="quiet">正在读取本机内容</div>
+        <Modal title={tr('正在打开文件…')} busy close={() => {}}>
+          <div className="quiet">{tr('正在读取本机内容')}</div>
         </Modal>
       )}
       {toast && (
@@ -1005,6 +1054,6 @@ function App() {
 }
 
 const mount = document.getElementById('root')
-if (!mount) throw new Error('缺少应用挂载点')
+if (!mount) throw new Error(tr('缺少应用挂载点'))
 const root = createRoot(mount)
 root.render(<App />)

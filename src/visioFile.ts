@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { strFromU8, unzipSync, type Unzipped } from 'fflate'
 import { convertPage } from './visioPage'
 
@@ -25,8 +26,8 @@ function unpack(bytes: Uint8Array) {
     })
     return new Map(Object.entries(parts).map(([key, value]) => [key.toLowerCase(), value]))
   } catch (error) {
-    if (error instanceof RangeError) throw new Error('Visio 解压后过大，请先拆分绘图')
-    throw new Error('无法解压 VSDX，请确认文件完整且未加密')
+    if (error instanceof RangeError) throw new Error(tr('Visio 解压后过大，请先拆分绘图'))
+    throw new Error(tr('无法解压 VSDX，请确认文件完整且未加密'))
   }
 }
 
@@ -44,11 +45,11 @@ function reader(parts: Map<string, Unzipped[string]>) {
   const relations = new Map<string, Map<string, { type: string; path: string }>>()
   function xml(path: string) {
     const data = parts.get(path.toLowerCase())
-    if (!data) throw new Error(`VSDX 缺少 ${path}`)
+    if (!data) throw new Error(tr('VSDX 缺少 {0}', path))
     const raw = strFromU8(data)
-    if (/<!DOCTYPE/i.test(raw)) throw new Error('不支持含文档类型声明的 Visio 文件')
+    if (/<!DOCTYPE/i.test(raw)) throw new Error(tr('不支持含文档类型声明的 Visio 文件'))
     const doc = new DOMParser().parseFromString(raw, 'application/xml')
-    if (doc.querySelector('parsererror')) throw new Error(`VSDX 的 ${path} 无法解析`)
+    if (doc.querySelector('parsererror')) throw new Error(tr('VSDX 的 {0} 无法解析', path))
     return doc.documentElement
   }
   function links(from: string) {
@@ -93,20 +94,20 @@ function reader(parts: Map<string, Unzipped[string]>) {
 }
 
 export async function readVisio(file: File) {
-  if (file.size > 64 * MB) throw new Error('VSDX 文件超过 64 MB，请先拆分绘图')
+  if (file.size > 64 * MB) throw new Error(tr('VSDX 文件超过 64 MB，请先拆分绘图'))
   const parts = unpack(new Uint8Array(await file.arrayBuffer()))
   const { xml, target, named, image } = reader(parts)
   const documentPath = named('', 'document', 'visio/document.xml')
   const document = xml(documentPath)
-  if (document.localName !== 'VisioDocument') throw new Error('所选文件不是 Visio 绘图')
+  if (document.localName !== 'VisioDocument') throw new Error(tr('所选文件不是 Visio 绘图'))
   const pageIndex = named(documentPath, 'pages', 'visio/pages/pages.xml')
   const pages = Array.from(xml(pageIndex).querySelectorAll('Page'), (item, i) => ({
-    name: item.getAttribute('Name') || item.getAttribute('NameU') || `第 ${i + 1} 页`,
+    name: item.getAttribute('Name') || item.getAttribute('NameU') || tr('第 {0} 页', i + 1),
     path: target(pageIndex, item) ?? `visio/pages/page${i + 1}.xml`,
     sheet: item.querySelector('PageSheet'),
     background: item.getAttribute('Background') === '1',
   }))
-  if (!pages.length) throw new Error('Visio 文件中没有可打开的页面')
+  if (!pages.length) throw new Error(tr('Visio 文件中没有可打开的页面'))
   const masters = new Map<string, Master>()
   const masterIndex = named(documentPath, 'masters', 'visio/masters/masters.xml')
   if (parts.has(masterIndex)) {
@@ -134,7 +135,7 @@ export async function readVisio(file: File) {
       const page = pages[index]
       const name = file.name.replace(/\.vsdx$/i, '') + (pages.length > 1 ? ` · ${page.name}` : '')
       const content = xml(page.path)
-      if (content.localName !== 'PageContents') throw new Error('无法读取 Visio 页面的图形')
+      if (content.localName !== 'PageContents') throw new Error(tr('无法读取 Visio 页面的图形'))
       return convertPage(name, content, page.sheet, page.path, resources)
     },
   }

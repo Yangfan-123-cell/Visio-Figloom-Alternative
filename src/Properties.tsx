@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import type { ReactNode } from 'react'
 import { ColorPicker } from './ColorPicker'
 import { applyFormat, hasFill } from './format'
@@ -95,16 +96,16 @@ function Color({
     <div className="spread">
       <span>{label}</span>
       <div className="color">
-        <ColorPicker compact label={`属性${label}`} value={value} set={set} transparent={transparent} />
+        <ColorPicker compact label={tr('属性{0}', label)} value={value} set={set} transparent={transparent} />
         <input
           key={value}
-          aria-label={`${label}色值`}
-          defaultValue={value === 'none' ? '透明' : value.slice(1).toUpperCase()}
+          aria-label={tr('{0}色值', label)}
+          defaultValue={value === 'none' ? tr('透明') : value.slice(1).toUpperCase()}
           maxLength={7}
           onBlur={(e) => {
             const s = e.currentTarget.value.trim().replace('#', '')
             if (/^[0-9a-f]{6}$/i.test(s)) set(`#${s}`)
-            else e.currentTarget.value = value === 'none' ? '透明' : value.slice(1).toUpperCase()
+            else e.currentTarget.value = value === 'none' ? tr('透明') : value.slice(1).toUpperCase()
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') e.currentTarget.blur()
@@ -163,7 +164,13 @@ export function Properties({
   const grouped = units === 1 && ns.length > 1
   const canText = !n || (!isGlyph(n.kind) && n.kind !== 'image')
   const canFill = n && hasFill(n)
-  const heading = !item ? '画布设置' : ids.length > 1 ? `已选 ${ids.length} 项` : n ? labels[n.kind] : '连线'
+  const heading = !item
+    ? tr('画布设置')
+    : ids.length > 1
+      ? tr('已选 {0} 项', ids.length)
+      : n
+        ? tr(labels[n.kind])
+        : tr('连线')
   return (
     <>
       <div className="panel-heading">
@@ -171,7 +178,7 @@ export function Properties({
         {n ? (
           <button
             type="button"
-            title={n.locked ? '解锁' : '锁定'}
+            title={n.locked ? tr('解锁') : tr('锁定')}
             className="tiny"
             onClick={() => patch({ locked: !n.locked })}
           >
@@ -186,7 +193,7 @@ export function Properties({
           <>
             <section>
               <h3>
-                画布尺寸 <small>px</small>
+                {tr('画布尺寸')} <small>px</small>
               </h3>
               <div className="pair">
                 <Num
@@ -208,28 +215,28 @@ export function Properties({
                 value={doc.autoExpand !== false}
                 onChange={(autoExpand) => commit({ ...doc, autoExpand })}
               >
-                自动扩展页面
+                {tr('自动扩展页面')}
               </Toggle>
               <Color
-                label="背景颜色"
+                label={tr('背景颜色')}
                 value={doc.background}
                 set={(background) => commit({ ...doc, background })}
               />
             </section>
             <section>
-              <h3>辅助设置</h3>
+              <h3>{tr('辅助设置')}</h3>
               <Toggle value={settings.points} onChange={(points) => set({ points })}>
-                显示点阵
+                {tr('显示点阵')}
               </Toggle>
               <Toggle value={settings.grid} onChange={(grid) => set({ grid })}>
-                画布网格
+                {tr('画布网格')}
               </Toggle>
               <Toggle value={settings.snap} onChange={(snap) => set({ snap })}>
-                智能吸附
+                {tr('智能吸附')}
               </Toggle>
             </section>
             <section>
-              <h3>论文栏宽</h3>
+              <h3>{tr('论文栏宽')}</h3>
               <div className="seg">
                 {[85, 178].map((w, i) => (
                   <button
@@ -238,7 +245,7 @@ export function Properties({
                     className={settings.widthMM === w ? 'active' : ''}
                     onClick={() => set({ widthMM: w })}
                   >
-                    {i ? '双栏' : '单栏'}
+                    {i ? tr('双栏') : tr('单栏')}
                   </button>
                 ))}
                 <button
@@ -246,11 +253,11 @@ export function Properties({
                   className={![85, 178].includes(settings.widthMM) ? 'active' : ''}
                   onClick={() => set({ widthMM: 150 })}
                 >
-                  自定义
+                  {tr('自定义')}
                 </button>
               </div>
               <Num
-                label="导出宽度"
+                label={tr('导出宽度')}
                 min={10}
                 max={600}
                 value={settings.widthMM}
@@ -260,15 +267,15 @@ export function Properties({
             </section>
             <section>
               <h3>
-                导航器
-                <button type="button" className="tiny" title="适应画布" onClick={fitView}>
+                {tr('导航器')}
+                <button type="button" className="tiny" title={tr('适应画布')} onClick={fitView}>
                   <Scan />
                 </button>
               </h3>
               <button
                 type="button"
                 className="mini"
-                title="点击定位并放大"
+                title={tr('点击定位并放大')}
                 onClick={(e) => {
                   const r = e.currentTarget.getBoundingClientRect()
                   navigate((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
@@ -282,7 +289,7 @@ export function Properties({
         ) : n?.locked ? (
           <section>
             <button type="button" className="secondary" onClick={() => patch({ locked: false })}>
-              解锁图形
+              {tr('解锁图形')}
             </button>
           </section>
         ) : (
@@ -291,7 +298,7 @@ export function Properties({
               <section>
                 {ids.length === 1 && (
                   <>
-                    <h3>位置与尺寸</h3>
+                    <h3>{tr('位置与尺寸')}</h3>
                     <div className="pair">
                       {field('x')}
                       {field('y')}
@@ -300,12 +307,12 @@ export function Properties({
                     </div>
                   </>
                 )}
-                {grouped && <span className="quiet">按住 Alt 单击可选中组内图形</span>}
+                {grouped && <span className="quiet">{tr('按住 Alt 单击可选中组内图形')}</span>}
               </section>
             )}
             {!n && line && (
               <section>
-                <h3>连接方式</h3>
+                <h3>{tr('连接方式')}</h3>
                 <div className="seg">
                   {(['straight', 'elbow', 'curve'] as const).map((k, i) => (
                     <button
@@ -314,32 +321,34 @@ export function Properties({
                       className={line.kind === k ? 'active' : ''}
                       onClick={() => wire({ kind: k, via: undefined })}
                     >
-                      {['直线', '折线', '曲线'][i]}
+                      {[tr('直线'), tr('折线'), tr('曲线')][i]}
                     </button>
                   ))}
                 </div>
                 <select
-                  aria-label="箭头"
+                  aria-label={tr('箭头')}
                   value={line.arrow}
                   onChange={(e) => wire({ arrow: e.target.value as Edge['arrow'] })}
                 >
-                  <option value="none">无箭头</option>
-                  <option value="end">单向箭头</option>
-                  <option value="both">双向箭头</option>
+                  <option value="none">{tr('无箭头')}</option>
+                  <option value="end">{tr('单向箭头')}</option>
+                  <option value="both">{tr('双向箭头')}</option>
                 </select>
                 {line.via?.length ? (
                   <button type="button" className="secondary" onClick={() => wire({ via: undefined })}>
-                    重置路径
+                    {tr('重置路径')}
                   </button>
                 ) : null}
               </section>
             )}
             {(canFill || !n || (isGlyph(n.kind) && n.kind !== 'landscape')) && (
               <section>
-                <h3>外观</h3>
-                {canFill && <Color label="填充" value={n.fill} set={(fill) => patch({ fill })} transparent />}
+                <h3>{tr('外观')}</h3>
+                {canFill && (
+                  <Color label={tr('填充')} value={n.fill} set={(fill) => patch({ fill })} transparent />
+                )}
                 <Color
-                  label={canFill ? '描边' : '颜色'}
+                  label={canFill ? tr('描边') : tr('颜色')}
                   value={item.stroke}
                   set={(stroke) => both({ stroke })}
                 />
@@ -347,7 +356,7 @@ export function Properties({
                   <>
                     <div className="pair">
                       <Num
-                        label="线宽"
+                        label={tr('线宽')}
                         min={0}
                         max={100}
                         step={0.5}
@@ -355,16 +364,21 @@ export function Properties({
                         onChange={(sw) => both({ sw })}
                       />
                       <select
-                        aria-label="线型"
+                        aria-label={tr('线型')}
                         value={item.dash ? '1' : '0'}
                         onChange={(e) => both({ dash: e.target.value === '1' })}
                       >
-                        <option value="0">实线</option>
-                        <option value="1">虚线</option>
+                        <option value="0">{tr('实线')}</option>
+                        <option value="1">{tr('虚线')}</option>
                       </select>
                     </div>
                     {n && ['rect', 'round', 'frame'].includes(n.kind) && (
-                      <Num label="圆角" min={0} value={n.radius} onChange={(radius) => patch({ radius })} />
+                      <Num
+                        label={tr('圆角')}
+                        min={0}
+                        value={n.radius}
+                        onChange={(radius) => patch({ radius })}
+                      />
                     )}
                   </>
                 )}
@@ -372,14 +386,18 @@ export function Properties({
             )}
             {canText && (
               <section>
-                <h3>{n?.kind === 'math' ? 'LaTeX 公式' : '文字'}</h3>
+                <h3>{n?.kind === 'math' ? tr('LaTeX 公式') : tr('文字')}</h3>
                 {ids.length === 1 && (
                   <button type="button" className="secondary ellipsis" onClick={() => editText(item.id)}>
-                    {item.text || '添加文字'}
+                    {item.text || tr('添加文字')}
                   </button>
                 )}
                 {n && (
-                  <Color label="字色" value={n.ink} set={(ink) => commit(applyFormat(doc, ids, { ink }))} />
+                  <Color
+                    label={tr('字色')}
+                    value={n.ink}
+                    set={(ink) => commit(applyFormat(doc, ids, { ink }))}
+                  />
                 )}
               </section>
             )}
@@ -390,7 +408,7 @@ export function Properties({
                   className="secondary"
                   onClick={() => action(grouped ? 'ungroup' : 'group')}
                 >
-                  {grouped ? '取消组合' : '组合图形'}
+                  {grouped ? tr('取消组合') : tr('组合图形')}
                 </button>
               )}
               <div className="row">
@@ -400,7 +418,7 @@ export function Properties({
                     className="tiny"
                     disabled={!n && i < 2}
                     key={Icon.displayName}
-                    title={['置于顶层', '置于底层', '创建副本', '删除'][i]}
+                    title={[tr('置于顶层'), tr('置于底层'), tr('创建副本'), tr('删除')][i]}
                     onClick={() => action(['front', 'back', 'duplicate', 'delete'][i])}
                   >
                     <Icon />

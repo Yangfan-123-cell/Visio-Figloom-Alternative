@@ -3,15 +3,18 @@
 param([Parameter(Mandatory = $true)][string]$ProjectPath)
 $ErrorActionPreference = 'Stop'
 $handoff = $null
+$zh = [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'zh'
 try {
     $file = Get-Item -LiteralPath $ProjectPath -ErrorAction Stop
     if ($file -isnot [IO.FileInfo] -or $file.Extension -ine '.figloom') {
-        throw '请选择 .figloom 工程。'
+        if ($zh) { throw '请选择 .figloom 工程。' }
+        throw 'Choose a .figloom project.'
     }
     $index = Get-Item -LiteralPath (Join-Path $PSScriptRoot 'web\index.html')
     $edge = (Get-Item -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe').GetValue('')
     if (-not $edge -or -not (Test-Path -LiteralPath $edge -PathType Leaf)) {
-        throw '未找到 Microsoft Edge。请从 Figloom 首页打开文件。'
+        if ($zh) { throw '未找到 Microsoft Edge。请从 Figloom 首页打开文件。' }
+        throw 'Microsoft Edge was not found. Open the file from the Figloom home screen.'
     }
 
     # file 页面无法直接读取任意路径。用随机文件名在同一安装目录传递一次快照，
@@ -39,7 +42,8 @@ if (parent !== window) {
     Start-Sleep -Seconds 45
 } catch {
     Add-Type -AssemblyName System.Windows.Forms
-    [void][Windows.Forms.MessageBox]::Show("无法打开 Figloom 工程。`n$($_.Exception.Message)", 'Figloom')
+    $message = if ($zh) { '无法打开 Figloom 工程。' } else { 'Could not open the Figloom project.' }
+    [void][Windows.Forms.MessageBox]::Show("$message`n$($_.Exception.Message)", 'Figloom')
     exit 1
 } finally {
     if ($handoff -and (Test-Path -LiteralPath $handoff -PathType Leaf)) {

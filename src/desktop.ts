@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 // 只有本机安装版可以接收资源管理器的请求。URL 中只接受随机编号。
 export function desktopRequest(): Promise<File> | undefined {
   if (location.protocol !== 'file:') return
@@ -16,7 +17,7 @@ export function desktopRequest(): Promise<File> | undefined {
     }
     function failed() {
       cleanup()
-      reject(new Error('无法接收桌面工程，请使用「打开文件」重新选择。'))
+      reject(new Error(tr('无法接收桌面工程，请使用「打开文件」重新选择。')))
     }
     function receive(event: MessageEvent) {
       if (event.source !== frame.contentWindow || event.origin !== 'null') return

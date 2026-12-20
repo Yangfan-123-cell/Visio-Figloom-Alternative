@@ -1,6 +1,6 @@
 {
   "name": "figloom",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Offline scientific diagram editor",
   "scripts": {
     "test": "node --import tsx --test tests/*.test.ts",

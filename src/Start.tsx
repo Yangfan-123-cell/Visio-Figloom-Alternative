@@ -1,3 +1,4 @@
+import { tr, language } from './i18n'
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -11,7 +12,7 @@ import {
   Trash2,
   Workflow,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Preview } from './art'
 import { blank, type Project } from './model'
 import { forget, recent, type Recent } from './persistence'
@@ -32,6 +33,7 @@ export function Brand() {
 }
 
 type Props = {
+  languageButton: ReactNode
   create: (doc: Project) => void
   pick: () => void
   read: (file: File) => void
@@ -41,18 +43,18 @@ type Props = {
 }
 
 function dateLabel(time: number) {
-  if (!time) return '旧版草稿'
+  if (!time) return tr('旧版草稿')
   const date = new Date(time),
     now = new Date()
   const today = date.toDateString() === now.toDateString()
   return (
-    (today ? '今天' : date.toLocaleDateString('zh-CN')) +
+    (today ? tr('今天') : date.toLocaleDateString(language)) +
     ' ' +
-    date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+    date.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hour12: false })
   )
 }
 
-export function Start({ create, pick, read, resume, back, active }: Props) {
+export function Start({ create, pick, read, resume, back, active, languageButton }: Props) {
   const [entries, set] = useState<Recent[]>([])
   const [loading, load] = useState(true)
   const [error, report] = useState('')
@@ -64,7 +66,7 @@ export function Start({ create, pick, read, resume, back, active }: Props) {
     function refresh() {
       recent()
         .then(set)
-        .catch(() => report('无法读取本机草稿。仍可打开文件或开始绘图，请用 Ctrl + S 保存工程。'))
+        .catch(() => report(tr('无法读取本机草稿。仍可打开文件或开始绘图，请用 Ctrl + S 保存工程。')))
         .finally(() => load(false))
     }
     refresh()
@@ -82,15 +84,17 @@ export function Start({ create, pick, read, resume, back, active }: Props) {
     create(doc)
   }
   function remove(entry: Recent) {
-    if (window.confirm(`删除「${entry.name}」的本机草稿？未另存的修改将丢失。磁盘上的原文件不受影响。`)) {
+    if (
+      window.confirm(tr('删除「{0}」的本机草稿？未另存的修改将丢失。磁盘上的原文件不受影响。', entry.name))
+    ) {
       forget(entry.id)
         .then(set)
-        .catch(() => report('无法删除本机草稿'))
+        .catch(() => report(tr('无法删除本机草稿')))
     }
   }
   return (
     <section
-      aria-label="绘图首页"
+      aria-label={tr('绘图首页')}
       className="start"
       onDragOver={(e) => {
         e.preventDefault()
@@ -110,40 +114,43 @@ export function Start({ create, pick, read, resume, back, active }: Props) {
         <div>
           <Brand />
           <span className="divider" />
-          开始
+          {tr('开始')}
         </div>
-        {back ? (
-          <button type="button" className="start-back" onClick={back}>
-            <ArrowLeft />
-            返回画布
-          </button>
-        ) : (
-          <span>
-            <HardDrive />
-            本机工作区
-          </span>
-        )}
+        <div className="start-controls">
+          {back ? (
+            <button type="button" className="start-back" onClick={back}>
+              <ArrowLeft />
+              {tr('返回画布')}
+            </button>
+          ) : (
+            <span className="local-workspace">
+              <HardDrive />
+              {tr('本机工作区')}
+            </span>
+          )}
+          {languageButton}
+        </div>
       </div>
       <div className="start-content">
-        <h1>开始绘图</h1>
+        <h1>{tr('开始绘图')}</h1>
         <div className="start-actions">
-          <button type="button" onClick={empty} aria-label="新建空白画布">
+          <button type="button" onClick={empty} aria-label={tr('新建空白画布')}>
             <span className="start-icon">
               <FilePlus2 />
             </span>
             <span>
-              <strong>新建空白画布</strong>
-              <small>从空白开始，自动扩展页面</small>
+              <strong>{tr('新建空白画布')}</strong>
+              <small>{tr('从空白开始，自动扩展页面')}</small>
             </span>
             <ChevronRight />
           </button>
-          <button type="button" onClick={pick} aria-label="打开文件">
+          <button type="button" onClick={pick} aria-label={tr('打开文件')}>
             <span className="start-icon">
               <FolderOpen />
             </span>
             <span>
-              <strong>打开文件</strong>
-              <small>选择或拖入 .figloom、.vsdx</small>
+              <strong>{tr('打开文件')}</strong>
+              <small>{tr('选择或拖入 .figloom、.vsdx')}</small>
             </span>
             <kbd>Ctrl + O</kbd>
           </button>
@@ -151,29 +158,29 @@ export function Start({ create, pick, read, resume, back, active }: Props) {
             <button
               type="button"
               className="resume-project"
-              aria-label="继续上次编辑"
+              aria-label={tr('继续上次编辑')}
               onClick={() => resume(entries[0])}
             >
               <span className="start-icon">
                 <History />
               </span>
               <span>
-                <strong>继续上次编辑</strong>
-                <small title={entries[0].name}>{entries[0].name || '未命名工程'}</small>
+                <strong>{tr('继续上次编辑')}</strong>
+                <small title={entries[0].name}>{entries[0].name || tr('未命名工程')}</small>
               </span>
               <ChevronRight />
             </button>
           )}
         </div>
         <div className="start-section">
-          <h2>最近使用</h2>
+          <h2>{tr('最近使用')}</h2>
           {entries.length > 0 && (
             <label>
               <Search />
               <input
                 type="search"
-                aria-label="搜索最近使用"
-                placeholder="搜索工程"
+                aria-label={tr('搜索最近使用')}
+                placeholder={tr('搜索工程')}
                 value={query}
                 onChange={(e) => filter(e.target.value)}
               />
@@ -192,7 +199,7 @@ export function Start({ create, pick, read, resume, back, active }: Props) {
                 <button
                   type="button"
                   className="recent-open"
-                  aria-label={`打开 ${item.name}`}
+                  aria-label={tr('打开 {0}', item.name)}
                   onClick={() => resume(item)}
                 >
                   <span className={item.file?.toLowerCase().endsWith('.vsdx') ? 'visio-file' : ''}>
@@ -200,12 +207,14 @@ export function Start({ create, pick, read, resume, back, active }: Props) {
                   </span>
                   <span>
                     <strong>
-                      {item.name || '未命名工程'}
-                      {active === item.id && <em>当前</em>}
+                      {item.name || tr('未命名工程')}
+                      {active === item.id && <em>{tr('当前')}</em>}
                     </strong>
-                    <small>{item.file ? `${item.file} · 本机副本` : '本机草稿'}</small>
+                    <small>{item.file ? tr('{0} · 本机副本', item.file) : tr('本机草稿')}</small>
                   </span>
-                  <span>{item.count} 个对象</span>
+                  <span>
+                    {item.count} {language === 'en' && item.count === 1 ? 'object' : tr('个对象')}
+                  </span>
                   <span className="recent-time">
                     <Clock3 />
                     {dateLabel(item.time)}
@@ -214,7 +223,7 @@ export function Start({ create, pick, read, resume, back, active }: Props) {
                 <button
                   className="tiny"
                   type="button"
-                  title={active === item.id ? '当前工程正在编辑' : `删除本机草稿 · ${item.name}`}
+                  title={active === item.id ? tr('当前工程正在编辑') : tr('删除本机草稿 · {0}', item.name)}
                   disabled={active === item.id}
                   onClick={() => remove(item)}
                 >
@@ -228,10 +237,10 @@ export function Start({ create, pick, read, resume, back, active }: Props) {
             <div className="no-recent">
               <History />
               {loading
-                ? '正在读取本机草稿…'
+                ? tr('正在读取本机草稿…')
                 : entries.length
-                  ? '没有匹配的工程'
-                  : '还没有最近使用的工程。新建或打开后，会在这里自动保存本机副本。'}
+                  ? tr('没有匹配的工程')
+                  : tr('还没有最近使用的工程。新建或打开后，会在这里自动保存本机副本。')}
             </div>
           )
         )}
@@ -242,11 +251,11 @@ export function Start({ create, pick, read, resume, back, active }: Props) {
             aria-expanded={expanded}
             onClick={() => expand(!expanded)}
           >
-            {expanded ? '收起列表' : `查看全部 ${matches.length} 个工程`}
+            {expanded ? tr('收起列表') : tr('查看全部 {0} 个工程', matches.length)}
           </button>
         )}
         <div className="start-section">
-          <h2>从模板开始</h2>
+          <h2>{tr('从模板开始')}</h2>
         </div>
         <div className="start-samples">
           {samples.map((doc) => (
@@ -271,7 +280,7 @@ export function Start({ create, pick, read, resume, back, active }: Props) {
       {drag && (
         <div className="start-drop">
           <FolderOpen />
-          松开以打开文件
+          {tr('松开以打开文件')}
         </div>
       )}
     </section>

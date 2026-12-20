@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import type { GlyphKind } from './Glyph'
 import { port, route, type Point, type Side, type Rect, type Route } from './routing.ts'
 
@@ -54,8 +55,8 @@ export const basic = {
   ovalCallout: '椭圆标注',
   flag: '旗帜',
   frame: '分组框',
-}
-export const science: Record<GlyphKind, string> = {
+} as const
+export const science = {
   maps: '特征图',
   cube: '张量',
   network: '神经网络',
@@ -69,7 +70,7 @@ export const science: Record<GlyphKind, string> = {
   landscape: '图像',
   snow: '冻结',
   flame: '可训练',
-}
+} as const satisfies Record<GlyphKind, string>
 export const special = {
   text: '文本',
   math: '公式',
@@ -77,7 +78,7 @@ export const special = {
   plus: '加法',
   multiply: '乘法',
   concat: '拼接',
-}
+} as const
 export const labels = { ...basic, ...science, ...special }
 export type Kind = keyof typeof labels
 export const isGlyph = (k: Kind): k is GlyphKind => Object.hasOwn(science, k)
@@ -161,7 +162,7 @@ export type Project = {
 export const uid = () => crypto.randomUUID()
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 export const blank = (): Project => ({
-  name: '未命名框架图',
+  name: tr('未命名框架图'),
   version: 1,
   width: 1120,
   height: 600,
@@ -260,7 +261,7 @@ export const edge = (start: End, end: End, p: Partial<Edge> = {}): Edge => ({
 })
 function getNode(nodes: Map<string, Shape>, id: string) {
   const n = nodes.get(id)
-  if (!n) throw new Error('连线引用不存在的图形')
+  if (!n) throw new Error(tr('连线引用不存在的图形'))
   return n
 }
 export function endpoint(nodes: Map<string, Shape>, end: End, other: End) {

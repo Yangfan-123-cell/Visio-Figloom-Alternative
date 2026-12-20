@@ -6,14 +6,20 @@
 
 ## 下载与安装
 
-点击下表中的文件名下载 Figloom 0.5.1，或前往 [Releases](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest) 查看最新版本。两个版本都可以离线绘图，无需安装 Node.js 或 Visio。
+点击下表中的文件名下载 Figloom 0.6.0，或前往 [Releases](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest) 查看最新版本。两个版本都可以离线绘图，无需安装 Node.js 或 Visio。
 
 | 使用方式 | 下载文件 | 如何打开 |
 | --- | --- | --- |
-| Windows 10/11 x64 安装版 | [Figloom-Setup-0.5.1-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.5.1/Figloom-Setup-0.5.1-x64.msi) | 双击安装，从桌面或开始菜单启动。安装了 Edge 时也可双击 `.figloom` 工程。 |
-| 免安装版 | [Figloom-Portable-0.5.1.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.5.1/Figloom-Portable-0.5.1.zip) | 解压到固定文件夹，用 Edge 或 Chrome 打开其中的 `index.html`。 |
+| Windows 10/11 x64 安装版 | [Figloom-Setup-0.6.0-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.6.0/Figloom-Setup-0.6.0-x64.msi) | 双击安装，从桌面或开始菜单启动。安装了 Edge 时也可双击 `.figloom` 工程。 |
+| 免安装版 | [Figloom-Portable-0.6.0.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.6.0/Figloom-Portable-0.6.0.zip) | 解压到固定文件夹，用 Edge 或 Chrome 打开其中的 `index.html`。 |
 
 安装包暂未签名。如果系统拦截安装，可以选用免安装版。GitHub 的 **Source code** 下载项供开发者从源码构建。
+
+## 切换界面语言
+
+首次启动时，浏览器首选语言为中文则显示简体中文，其他语言默认显示英文。点击首页右上角或编辑器右下角的 **English** 或 **简体中文** 即可切换，当前浏览器会记住选择。
+
+切换时会保留工程名、图中文字、公式、选区和撤销记录。两种界面都支持中英文搜索图形，例如输入 `矩形` 或 `rectangle`。
 
 ![Figloom 多模态框架图编辑界面](docs/editor.png)
 
@@ -57,6 +63,8 @@ Windows 安装版使用当前帐户的 `%LOCALAPPDATA%\Programs\Figloom` 目录�
 - **排列**。选中一个对象或一个组时，对齐按钮以画布为参照。多个对象间以选择范围为参照。三个及以上独立对象可等间距分布。「排列」还可组合图形或调整层次。图层面板可以单独选中、锁定或解锁图形。分组框位于连线下方，普通图形位于连线上方。
 - **自动扩展页面**。默认开启，向任意方向拖出白纸即可扩展，在工作区边缘停留会自动平移。用 Ctrl + 0 查看全页。单边上限 100,000 px，移回图形不会缩小页面。点击空白处，在右侧画布设置中可开关此功能。手动输入画布宽度或高度会切换到固定尺寸，导出时可选「裁剪空白」以包含纸面外的内容。
 - 通过「文件 → 恢复上个草稿」取回上一份草稿。清理浏览器数据、使用隐私模式或改变安装路径都可能影响本机草稿，请单独保存重要的工程文件。
+
+![Figloom 主题色和自定义调色板](docs/colors.png)
 
 | 操作 | 快捷键 |
 | --- | --- |

@@ -6,47 +6,51 @@ Figloom is an offline vector editor for drawing model architectures, research wo
 
 ## Download and install
 
-Choose a Figloom 0.5.1 download below or see the [latest release](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest). Both editions work offline without Node.js or Visio.
+Choose a Figloom 0.6.0 download below or see the [latest release](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest). Both editions work offline without Node.js or Visio.
 
 | Edition | Download | Getting started |
 | --- | --- | --- |
-| Windows 10/11 x64 | [Figloom-Setup-0.5.1-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.5.1/Figloom-Setup-0.5.1-x64.msi) | Double-click the installer, then launch Figloom from the desktop or Start menu. With Edge installed, you can also double-click a `.figloom` file. |
-| Portable | [Figloom-Portable-0.5.1.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.5.1/Figloom-Portable-0.5.1.zip) | Extract the ZIP to a folder you plan to keep. Open `index.html` in Edge or Chrome. |
+| Windows 10/11 x64 | [Figloom-Setup-0.6.0-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.6.0/Figloom-Setup-0.6.0-x64.msi) | Double-click the installer, then launch Figloom from the desktop or Start menu. With Edge installed, you can also double-click a `.figloom` file. |
+| Portable | [Figloom-Portable-0.6.0.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.6.0/Figloom-Portable-0.6.0.zip) | Extract the ZIP to a folder you plan to keep. Open `index.html` in Edge or Chrome. |
 
 The Windows installer is unsigned. If Windows blocks it, use the portable edition. GitHub’s **Source code** archives are for [building from source](#build-from-source).
 
-The editor interface is in Simplified Chinese. This guide includes the Chinese labels for key controls so you can find them on screen.
+## Switch languages
 
-![Figloom editing a multimodal architecture diagram, with shape tools on the left and canvas settings on the right](docs/editor.png)
+Figloom opens in Simplified Chinese if the browser’s preferred language is Chinese. Otherwise it opens in English. Click **English** or **简体中文** in the upper right of the home screen or the lower right of the editor. Figloom remembers your choice in this browser.
+
+You can switch while editing. Your project name, labels, equations, selection, and undo history stay intact. Search the shape library in either language, for example with `rectangle` or `矩形`.
+
+![Figloom editing a multimodal architecture diagram, with shape tools on the left and canvas settings on the right](docs/editor-en.png)
 
 ## Draw your first figure
 
-1. Choose **New blank canvas** (新建空白画布) or open a template such as **Agent Memory**.
+1. Choose **New blank canvas** or open a template such as **Agent Memory**.
 2. Drag two shapes onto the page. Double-click each shape to edit its label, then press **Ctrl + Enter** to apply.
 3. Drag a green connection point on one shape to the other shape. Move either shape to see the connector follow it.
 4. Press **Ctrl + S** to save an editable `.figloom` file. Press **Ctrl + E** to [export a figure](#export-for-publication) for your paper.
 
-Click the Figloom logo in the upper left or choose **File → Home and recent projects** (文件 → 首页与最近使用) to return to the start screen. The matrices and charts in the templates are illustrations. Replace them with your own experimental results.
+Click the Figloom logo in the upper left or choose **File → Home and recent projects** to return to the start screen. The matrices and charts in the templates are illustrations. Replace them with your own experimental results.
 
-![Figloom start screen with a blank canvas option, file picker, recent projects, and templates](docs/start.png)
+![Figloom start screen with a blank canvas option, file picker, recent projects, and templates](docs/start-en.png)
 
 ## Open and save projects
 
 ### Save to a local folder
 
-- **Save** (保存) or **Ctrl + S** opens the system file picker the first time you save a new project. Choose a folder and filename. Subsequent saves update that file.
-- **File → Save As** (文件 → 另存为…) or **Ctrl + Shift + S** saves a copy and makes it the active file.
+- **Save** or **Ctrl + S** opens the system file picker the first time you save a new project. Choose a folder and filename. Subsequent saves update that file.
+- **File → Save As** or **Ctrl + Shift + S** saves a copy and makes it the active file.
 - **Ctrl + O** opens `.figloom` projects and legacy `.figloom.json` files. After importing a Visio drawing, opening a legacy JSON file, or dropping a file into the editor, choose a destination on the first save.
 - A `.figloom` file stores shapes, groups, connector attachments, embedded images, equation source, and the canvas view. The browser may ask for write access when you reopen it. If another application has changed the file or the file has moved, use **Save As**.
-- Browsers without a system save picker download a copy. You can also choose **File → Download a project copy** (文件 → 下载工程副本).
+- Browsers without a system save picker download a copy. You can also choose **File → Download a project copy**.
 
 ### Resume a local draft
 
-**Continue editing** (继续上次编辑) restores the most recent draft, including zoom, pan, and grid settings. **Draft saved** (草稿已保存) means Figloom has saved your changes in the browser’s local workspace. Press **Ctrl + S** to update the file on disk.
+**Continue editing** restores the most recent draft, including zoom, pan, and grid settings. **Draft saved** means Figloom has saved your changes in the browser’s local workspace. Press **Ctrl + S** to update the file on disk.
 
-**Recent projects** (最近使用) lists drafts in order of last use. Search by project name or filename. Opening a recent entry restores the local copy. To load changes made in another application, choose **Open file** (打开文件). Deleting a draft leaves the original file on disk.
+**Recent projects** lists drafts in order of last use. Search by project name or filename. Opening a recent entry restores the local copy. To load changes made in another application, choose **Open file**. Deleting a draft leaves the original file on disk.
 
-Use **File → Restore previous draft** (文件 → 恢复上个草稿) to return to the previous project. Figloom automatically migrates the two drafts from version 0.3 when you use the same browser and application path.
+Use **File → Restore previous draft** to return to the previous project. Figloom automatically migrates the two drafts from version 0.3 when you use the same browser and application path.
 
 Drafts depend on the browser profile and the location of the editor. Before clearing browser data, leaving a private session, moving the portable edition, or switching computers, save important projects to disk. To switch from portable to installed Figloom, save with **Ctrl + S** in the old window and open the file with **Ctrl + O** in the new one.
 
@@ -58,7 +62,7 @@ With Edge installed, the installer registers `.figloom` files for the current us
 
 ### Import Visio drawings
 
-Choose **Open file** (打开文件), press **Ctrl + O**, or drop a `.vsdx` file onto the start screen or canvas. For a drawing with multiple pages, select one page to edit as a separate project. Keep the original drawing. Use **Ctrl + S** to save your Figloom project and **Ctrl + E → VSDX** to export a Visio copy of the current page.
+Choose **Open file**, press **Ctrl + O**, or drop a `.vsdx` file onto the start screen or canvas. For a drawing with multiple pages, select one page to edit as a separate project. Keep the original drawing. Use **Ctrl + S** to save your Figloom project and **Ctrl + E → VSDX** to export a Visio copy of the current page.
 
 Figloom imports common text elements, vector outlines, embedded PNG and JPEG images, some master shapes and groups, and straight, elbow, and curved connectors. Each attachment maps to the nearest of four anchor points on a shape.
 
@@ -68,25 +72,27 @@ Complex themes, mixed text formatting, rotations, custom curves, and nested grou
 
 ### Shapes and connectors
 
-The shape library contains 52 shapes including basic shapes, polygons, arrows, flowchart symbols, and callouts. Drag a shape onto the canvas or click it to place it in the center of the current view. Use **Insert** (插入) to draw a shape at a specific size or add text, equations, and images. You can also paste or drop PNG, JPG, and WebP images up to 15 MB each. Scientific symbols from older projects remain editable.
+The shape library contains 52 shapes including basic shapes, polygons, arrows, flowchart symbols, and callouts. Drag a shape onto the canvas or click it to place it in the center of the current view. Use **Insert** to draw a shape at a specific size or add text, equations, and images. You can also paste or drop PNG, JPG, and WebP images up to 15 MB each. Scientific symbols from older projects remain editable.
 
-For a filled arrow, choose one of 16 block arrows in the library. For a line that stays attached as you move shapes, choose a straight, elbow, or curved line under **Connectors** (连接线). Drag an endpoint to reconnect it or drag the midpoint of a curve to change its bend. **Reset path** (重置路径) in the right panel restores automatic routing. Elbow routing accounts for the two connected shapes but may cross other objects.
+For a filled arrow, choose one of 16 block arrows in the library. For a line that stays attached as you move shapes, choose a straight, elbow, or curved line under **Connectors**. Drag an endpoint to reconnect it or drag the midpoint of a curve to change its bend. **Reset path** in the right panel restores automatic routing. Elbow routing accounts for the two connected shapes but may cross other objects.
 
 ### Text, equations, and colors
 
-Double-click a shape, text box, or connector to edit its label. Use line breaks to wrap text manually. The **Home** tab (开始) controls font, size, bold, italic, underline, strikethrough, line spacing, and horizontal and vertical alignment. Each label uses one font. The system substitutes a font if the selected one is missing.
+Double-click a shape, text box, or connector to edit its label. Use line breaks to wrap text manually. The **Home** tab controls font, size, bold, italic, underline, strikethrough, line spacing, and horizontal and vertical alignment. Each label uses one font. The system substitutes a font if the selected one is missing.
 
-The **Equation** tool (公式) supports common LaTeX and AMS commands. MathJax renders equations locally. Use a separate text box for Chinese annotations.
+The **Equation** tool supports common LaTeX and AMS commands. MathJax renders equations locally. Use a separate text box for Chinese annotations.
 
-Under **Home** (开始), select **Fill** (填充), **Stroke** (描边), or **Text color** (字色). Choose from 70 theme swatches, use the hue slider and color field, or enter a HEX or RGB value and click **Apply** (应用). With no selection, these settings apply to newly created objects.
+Under **Home**, select **Fill**, **Stroke**, or **Text color**. Choose from 70 theme swatches, use the hue slider and color field, or enter a HEX or RGB value and click **Apply**. With no selection, these settings apply to newly created objects.
+
+![Theme colors and the custom color picker in Figloom](docs/colors-en.png)
 
 ### Layout and page size
 
-Use **Arrange** (排列) to align, distribute, group, and reorder shapes. A single object or group aligns to the page. Multiple objects align to the bounds of the selection. Select at least three independent objects to distribute them evenly. The **Layers** panel (图层) lets you select, lock, or unlock individual shapes. Connectors appear above group frames and below ordinary shapes.
+Use **Arrange** to align, distribute, group, and reorder shapes. A single object or group aligns to the page. Multiple objects align to the bounds of the selection. Select at least three independent objects to distribute them evenly. The **Layers** panel lets you select, lock, or unlock individual shapes. Connectors appear above group frames and below ordinary shapes.
 
-**Auto-expand page** (自动扩展页面) is on by default. Drag beyond any page edge to extend it. Hold near the workspace edge to pan automatically. Press **Ctrl + 0** to fit the page in view. Each dimension can grow to 100,000 px. Moving objects back inside leaves the page size unchanged.
+**Auto-expand page** is on by default. Drag beyond any page edge to extend it. Hold near the workspace edge to pan automatically. Press **Ctrl + 0** to fit the page in view. Each dimension can grow to 100,000 px. Moving objects back inside leaves the page size unchanged.
 
-Click an empty area to toggle expansion under **Canvas settings** (画布设置). Entering a width or height manually switches to a fixed page size. Enable **Crop whitespace** (裁剪空白) during export to include objects outside the page.
+Click an empty area to toggle expansion under **Canvas settings**. Entering a width or height manually switches to a fixed page size. Enable **Crop whitespace** during export to include objects outside the page.
 
 ### Keyboard shortcuts
 
@@ -106,12 +112,12 @@ Click an empty area to toggle expansion under **Canvas settings** (画布设置)
 
 ## Export for publication
 
-Press **Ctrl + E** and set the export width to match your paper template. The 85 mm and 178 mm presets are editable. Enable **Crop whitespace** (裁剪空白) to fit the content with a small margin. Leave it off to export just the page. Grids, handles, and selection outlines stay out of the export.
+Press **Ctrl + E** and set the export width to match your paper template. The 85 mm and 178 mm presets are editable. Enable **Crop whitespace** to fit the content with a small margin. Leave it off to export just the page. Grids, handles, and selection outlines stay out of the export.
 
 | Format | What you get |
 | --- | --- |
-| PDF → Vector print (矢量打印) | Choose **Save as PDF** in the print dialog. Use actual size, set margins to none, and disable headers and footers. Shapes and equations retain vector paths. Embedded raster images remain bitmaps. Use the PDF with `\includegraphics` in LaTeX. |
-| PDF → High-resolution bitmap (高清位图) | Download a single-page PDF containing a JPEG at the selected DPI. Text cannot be selected separately. |
+| PDF → Vector print | Choose **Save as PDF** in the print dialog. Use actual size, set margins to none, and disable headers and footers. Shapes and equations retain vector paths. Embedded raster images remain bitmaps. Use the PDF with `\includegraphics` in LaTeX. |
+| PDF → High-resolution bitmap | Download a single-page PDF containing a JPEG at the selected DPI. Text cannot be selected separately. |
 | VSDX | Edit the 52 standard shapes, plain text, and connectors as native Visio objects. Endpoints stay attached, but routing may cross other shapes. Groups are split apart. Equations, illustrations, and legacy scientific symbols become individual images. Fonts and some line styles may vary. See the [multimodal framework](examples/Multimodal.vsdx) and [encoder](examples/Encoder.vsdx) examples. |
 | SVG | Export a standalone vector file with optional transparency. Text stays editable and equations become paths. Fonts are not embedded. |
 | JPG or PNG | Choose 150, 300, 600, or 1200 DPI. The default 178 mm width at 600 DPI produces a 4,205 px image. PNG supports transparency. |
