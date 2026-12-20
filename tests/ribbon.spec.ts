@@ -1,0 +1,170 @@
+import { readFile } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
+import { test, expect, type Page } from '@playwright/test'
+import type { Project } from '../src/model'
+import type { Workspace } from '../src/projectFile'
+import { fit } from '../src/editor'
+import { withoutPickers } from './legacyBrowser'
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const ribbon = (page: Page, name: string) =>
+  page.getByRole('toolbar').getByRole('button', { name, exact: true })
+const screen = (page: Page, x: number, y: number) =>
+  page.locator('.artboard').evaluate(
+    (el, [x, y]) => {
+      const rect = el.getBoundingClientRect()
+      const svg = el.querySelector('svg')
+      if (!svg) throw Error('找不到图形')
+      return {
+        x: rect.x + (rect.width * x) / svg.viewBox.baseVal.width,
+        y: rect.y + (rect.height * y) / svg.viewBox.baseVal.height,
+      }
+    },
+    [x, y],
+  )
+async function load(page: Page): Promise<Project & { workspace: Workspace }> {
+  const download = page.waitForEvent('download')
+  await page.keyboard.press('Control+s')
+  return JSON.parse(await readFile(await (await download).path(), 'utf8'))
+}
+test.beforeEach(async ({ page }) => {
+  await withoutPickers(page)
+  await page.goto(pathToFileURL('dist/index.html').href)
+  await button(page, '新建空白画布').click()
+  await expect(page.locator('[data-item]')).toHaveCount(0)
+})
+test('功能区的默认样式、主题色、自定义调色和段落格式可保存', async ({ page }) => {
+  await expect(page.locator('.library .tiles button')).toHaveCount(52)
+  await expect(page.getByText('科研图元')).toHaveCount(0)
+  await ribbon(page, '填充').click()
+  await expect(page.locator('.cp-presets button')).toHaveCount(70)
+  await page.locator('.cp-presets button').nth(32).click()
+  await button(page, '向右弯曲箭头').click()
+  const prev = await load(page)
+  expect(prev.nodes[0].kind).toBe('curveRight')
+  expect(prev.nodes[0].fill).not.toBe('#e2efff')
+  await ribbon(page, '填充').click()
+  await page.locator('.cp-sv').click({ position: { x: 130, y: 36 } })
+  await page.getByLabel('色相', { exact: true }).press('ArrowRight')
+  const hex = await page.getByLabel('HEX', { exact: true }).inputValue()
+  await button(page, '应用').click()
+  expect((await load(page)).nodes[0].fill.toUpperCase()).toBe(`#${hex.toUpperCase()}`)
+  await page.keyboard.press('Control+z')
+  expect(await load(page)).toEqual(prev)
+  const center = await screen(page, 560, 300)
+  await page.mouse.dblclick(center.x, center.y)
+  await page.getByLabel('文字内容').fill('示例\nABC')
+  await button(page, '应用').click()
+  await ribbon(page, '下划线').click()
+  await ribbon(page, '文本靠下').click()
+  await page.getByLabel('行距', { exact: true }).selectOption('1.5')
+  await page.getByLabel('行距', { exact: true }).blur()
+  const n = (await load(page)).nodes[0]
+  expect(n).toMatchObject({ valign: 'bottom', underline: true, lineHeight: 1.5 })
+  await page.reload()
+  await page.locator('.recent-open').first().click()
+  await expect(page.locator('[data-item] text')).toHaveAttribute('text-decoration', 'underline')
+})
+test('左上拖出白纸时实时扩展，右下拖出再次扩展，撤销恢复，保存和 SVG 同步', async ({ page }) => {
+  await button(page, '圆角矩形').click()
+  const origin = await screen(page, 560, 300)
+  const to = await screen(page, 5, -10)
+  await page.mouse.move(origin.x, origin.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 10 })
+  const bg = page.locator('[data-bg]')
+  await expect.poll(async () => Number(await bg.getAttribute('x'))).toBeLessThan(0)
+  await expect.poll(async () => Number(await bg.getAttribute('y'))).toBeLessThan(0)
+  await page.mouse.up()
+  const doc = await load(page)
+  expect(doc.width).toBeGreaterThan(1120)
+  expect(doc.height).toBeGreaterThan(600)
+  expect(doc.nodes[0].x).toBeGreaterThanOrEqual(0)
+  expect(doc.nodes[0].y).toBeGreaterThanOrEqual(0)
+  const screenAfter = await screen(page, doc.nodes[0].x + 72, doc.nodes[0].y + 36)
+  expect(Math.abs(screenAfter.x - to.x)).toBeLessThan(1)
+  expect(Math.abs(screenAfter.y - to.y)).toBeLessThan(1)
+  const end = await screen(page, doc.width - 5, doc.height + 10)
+  await page.mouse.move(screenAfter.x, screenAfter.y)
+  await page.mouse.down()
+  await page.mouse.move(end.x, end.y, { steps: 10 })
+  await page.mouse.up()
+  const larger = await load(page)
+  expect(larger.width).toBeGreaterThan(doc.width)
+  expect(larger.height).toBeGreaterThan(doc.height)
+  await button(page, '导出').click()
+  await button(page, 'SVG').click()
+  const download = page.waitForEvent('download')
+  await button(page, '导出 SVG').click()
+  const file = await readFile(await (await download).path(), 'utf8')
+  expect(file).toContain(`viewBox="0 0 ${larger.width} ${larger.height}"`)
+  await page.keyboard.press('Control+z')
+  // 撤销导致纸张尺寸改变时，画布会重新适应窗口。工程内容和辅助设置应完全复原。
+  expect(await load(page)).toEqual({ ...doc, workspace: { ...doc.workspace, view: fit } })
+  await page.keyboard.press('Control+z')
+  expect(await load(page)).toMatchObject({ width: 1120, height: 600 })
+})
+test('关闭自动扩展后保持固定尺寸，再开启可容纳多行长标签', async ({ page }) => {
+  const toggle = page.getByRole('switch', { name: '自动扩展页面' })
+  await toggle.click()
+  await ribbon(page, '文本').click()
+  const p = await screen(page, 100, 80)
+  await page.mouse.click(p.x, p.y)
+  await page.getByLabel('文字内容').fill('Multimodal Feature Extraction\n第二行')
+  await button(page, '应用').click()
+  const size = page.getByLabel('字号', { exact: true })
+  await size.fill('50')
+  await size.press('Enter')
+  expect(await load(page)).toMatchObject({ width: 1120, autoExpand: false })
+  await page.keyboard.press('Escape')
+  await toggle.click()
+  expect((await load(page)).width).toBeGreaterThan(1120)
+  await page.reload()
+  await page.locator('.recent-open').first().click()
+  const bounds = await page.locator('[data-content]').evaluate((el) => (el as SVGGElement).getBBox().x)
+  expect(bounds).toBeGreaterThan(0)
+})
+test('插入多边形并绘制曲线箭头，拖动曲线的控制点', async ({ page }) => {
+  await button(page, '插入').click()
+  await page.getByTitle('绘制八边形').click()
+  const p = await screen(page, 160, 300)
+  await page.mouse.click(p.x, p.y)
+  await ribbon(page, '曲线').click()
+  const a = await screen(page, 230, 300),
+    b = await screen(page, 850, 300)
+  await page.mouse.move(a.x, a.y)
+  await page.mouse.down()
+  await page.mouse.move(b.x, b.y, { steps: 10 })
+  await page.mouse.up()
+  const before = await load(page)
+  expect(before.edges[0].kind).toBe('curve')
+  const control = await page.locator('[data-handle="via0"]').boundingBox()
+  if (!control) throw Error('没有控制点')
+  const x = control.x + control.width / 2,
+    y = control.y + control.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y + 55, { steps: 5 })
+  await page.mouse.up()
+  expect((await load(page)).edges[0].via).toHaveLength(1)
+  await button(page, '重置路径').click()
+  expect((await load(page)).edges[0].via).toBeUndefined()
+})
+
+test('拖动到视口边缘可以连续向外平移，松手后停止', async ({ page }) => {
+  await button(page, '圆角矩形').click()
+  const initial = await screen(page, 560, 300)
+  const area = await page.locator('.stage').boundingBox()
+  if (!area) throw Error('找不到工作区')
+  await page.mouse.move(initial.x, initial.y)
+  await page.mouse.down()
+  await page.mouse.move(area.x + area.width - 4, initial.y, { steps: 6 })
+  await expect.poll(async () => (await screen(page, 560, 300)).x).toBeLessThan(initial.x - 60)
+  await page.mouse.up()
+  const doc = await load(page)
+  expect(doc.width).toBeGreaterThan(1200)
+  const a = await screen(page, 560, 300)
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  )
+  expect(await screen(page, 560, 300)).toEqual(a)
+})

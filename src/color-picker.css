@@ -1,0 +1,229 @@
+button.cp-trigger {
+  height: 27px;
+  min-width: 72px;
+  padding: 0 5px;
+  gap: 5px;
+  flex: none;
+  color: #435268;
+  font-size: 12px;
+}
+button.cp-trigger.cp-compact {
+  width: 42px;
+  min-width: 42px;
+}
+button.cp-trigger svg {
+  width: 12px;
+  height: 12px;
+  color: #6b798a;
+}
+button.cp-trigger:hover:not(:disabled),
+button.cp-trigger[aria-expanded='true'] {
+  background: #eaf0f4;
+}
+.cp-chip {
+  display: inline-block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  box-shadow: inset 0 0 0 1px #14253524;
+  border-radius: 3px;
+}
+.cp-none {
+  background: linear-gradient(135deg, white 45%, #de5151 46% 54%, white 55%);
+}
+
+dialog.cp-panel {
+  position: fixed;
+  z-index: 30;
+  inset: auto;
+  margin: 0;
+  width: min(302px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #dce3e9;
+  color: #2c3949;
+  font-size: 12px;
+  box-shadow:
+    0 8px 30px #1724331f,
+    0 2px 5px #1724330a;
+}
+.cp-panel > * {
+  flex: none;
+}
+.cp-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 22px;
+}
+.cp-heading strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.cp-heading button {
+  padding: 3px 6px;
+  margin-right: -5px;
+  gap: 5px;
+}
+.cp-heading button[aria-pressed='true'] {
+  background: var(--on);
+  color: var(--accent);
+}
+.cp-presets {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 3px;
+}
+.cp-presets button {
+  aspect-ratio: 1;
+  width: 100%;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #18243a0e;
+}
+.cp-presets button:first-child {
+  box-shadow: inset 0 0 0 1px #dce1e7;
+}
+.cp-presets button:is(:hover, :focus-visible) {
+  outline: 1.5px solid #2a5c6b;
+  outline-offset: 1px;
+}
+.cp-presets .lucide {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.7px;
+}
+.cp-preview {
+  display: inline-flex;
+  overflow: hidden;
+  border-radius: 5px;
+  outline: 1px solid #14253522;
+}
+.cp-preview .cp-chip {
+  width: 30px;
+  height: 20px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 横轴由白到纯色，纵轴向下叠加黑色，与 HSV 坐标一一对应。 */
+.cp-panel .cp-sv,
+.cp-panel .cp-sv:hover {
+  position: relative;
+  height: clamp(82px, 16vh, 130px);
+  background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+  touch-action: none;
+  cursor: crosshair;
+  box-shadow: inset 0 0 0 1px #18243a14;
+}
+.cp-sv span {
+  pointer-events: none;
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow:
+    0 0 0 1px #15263870,
+    0 1px 3px #0004;
+}
+.cp-panel .cp-hue {
+  appearance: none;
+  border: 0;
+  height: 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  background: linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red);
+}
+.cp-hue:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.cp-hue::-webkit-slider-thumb {
+  appearance: none;
+  border: 2px solid white;
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  background: transparent;
+  box-shadow:
+    0 0 0 1px #15263870,
+    0 1px 3px #0004;
+}
+.cp-hue::-moz-range-thumb {
+  border: 2px solid white;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 1px #15263870;
+}
+.cp-fields {
+  display: grid;
+  grid-template-columns: 1.65fr repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.cp-fields label {
+  min-width: 0;
+  position: relative;
+  color: #6b7888;
+  font-size: 11px;
+  line-height: 21px;
+  font-weight: 500;
+}
+.cp-fields input {
+  height: 29px;
+  display: block;
+  font:
+    13px Consolas,
+    monospace;
+  color: #273444;
+  text-align: center;
+  padding: 0 3px;
+}
+.cp-fields label:first-child::before {
+  content: '#';
+  position: absolute;
+  bottom: 4px;
+  left: 7px;
+  color: #85909d;
+}
+.cp-fields label:first-child input {
+  padding-left: 13px;
+}
+.cp-fields input[aria-invalid='true'] {
+  border-color: #d64742;
+}
+.cp-error {
+  color: #ae302b;
+}
+.cp-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+.cp-panel .cp-actions button {
+  padding: 4px 16px;
+  min-height: 30px;
+}
+@media (max-height: 650px) {
+  dialog.cp-panel {
+    gap: 7px;
+    padding: 11px;
+    width: min(280px, calc(100vw - 16px));
+  }
+  .cp-presets button {
+    aspect-ratio: 1.25;
+  }
+}

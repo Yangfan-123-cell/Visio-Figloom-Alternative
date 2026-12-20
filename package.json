@@ -1,0 +1,35 @@
+{
+  "name": "figloom",
+  "version": "0.5.1",
+  "description": "Offline scientific diagram editor",
+  "scripts": {
+    "test": "node --import tsx --test tests/*.test.ts",
+    "dev": "vite",
+    "installer": "npm run build && powershell.exe -NoProfile -File desktop/installer/build.ps1",
+    "build": "tsc --noEmit && vite build && node scripts/notices.mjs",
+    "e2e": "playwright test",
+    "lint": "biome lint src tests"
+  },
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.94.0",
+    "mathjax-full": "^3.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

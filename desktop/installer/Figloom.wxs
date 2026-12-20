@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Figloom" Version="$(var.Version)" Manufacturer="Figloom contributors"
+           Language="2052" Codepage="936" Scope="perUser" Compressed="yes"
+           UpgradeCode="9B3C27D7-250D-41FE-BAB6-43F943BC3041">
+    <!-- 升级失败时可回滚旧版本。同一版本重新构建后也只保留一个安装项。 -->
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="已安装较新版本的 Figloom。" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="Figloom.ico" SourceFile="$(var.AppIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="Figloom.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPCOMMENTS" Value="离线矢量绘图与论文框架图编辑器" />
+    <Property Id="EDGEEXE" Secure="yes">
+      <RegistrySearch Id="EdgePath" Root="HKLM" Type="file"
+                      Key="SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe">
+        <FileSearch Id="EdgeApp" Name="msedge.exe" />
+      </RegistrySearch>
+    </Property>
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Figloom">
+          <Directory Id="WebFolder" Name="web" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <!-- 用户级组件以 HKCU 为键路径。RemoveFolder 只清理空目录。 -->
+    <Component Id="Branding" Guid="B0AC4281-FFEB-4EAD-B34A-72352144C84F" Directory="INSTALLFOLDER">
+      <RegistryValue Root="HKCU" Key="Software\Figloom\Installer" Name="Icon"
+                     Type="string" Value="[ProductVersion]" KeyPath="yes" />
+      <File Id="FigloomIcon" Source="$(var.AppIcon)" />
+      <RemoveFolder Id="RemoveApp" On="uninstall" />
+      <RemoveFolder Id="RemovePrograms" Directory="UserPrograms" On="uninstall" />
+    </Component>
+    <Component Id="WebAssets" Guid="5790E752-97D2-417C-AECC-9031BF3E096F" Directory="WebFolder">
+      <RegistryValue Root="HKCU" Key="Software\Figloom\Installer" Name="Web"
+                     Type="string" Value="[ProductVersion]" KeyPath="yes" />
+      <File Id="WebEntry" Source="$(var.Stage)\index.html" />
+      <File Source="$(var.Stage)\LICENSE" />
+      <File Source="$(var.Stage)\THIRD_PARTY_NOTICES.txt" />
+      <RemoveFolder Id="RemoveWeb" On="uninstall" />
+    </Component>
+
+    <!-- 固定入口文件路径，沿用现有浏览器配置。无 Edge 或目录名含 URL 特殊字符时由系统打开 HTML。 -->
+    <Component Id="EdgeLinks" Directory="INSTALLFOLDER" Condition="EDGEEXE AND NOT (LocalAppDataFolder &gt;&lt; &quot;#&quot;) AND NOT (LocalAppDataFolder &gt;&lt; &quot;%&quot;)">
+      <RegistryValue Root="HKCU" Key="Software\Figloom\Installer" Name="EdgeLinks"
+                     Type="integer" Value="1" KeyPath="yes" />
+      <Shortcut Id="EdgeMenu" Name="Figloom" Directory="ProgramMenuFolder" Icon="Figloom.ico"
+                Target="[EDGEEXE]" WorkingDirectory="INSTALLFOLDER"
+                Arguments="--app=&quot;file:///[#WebEntry]&quot;" />
+      <Shortcut Id="EdgeDesktop" Name="Figloom" Directory="DesktopFolder" Icon="Figloom.ico"
+                Target="[EDGEEXE]" WorkingDirectory="INSTALLFOLDER"
+                Arguments="--app=&quot;file:///[#WebEntry]&quot;" />
+    </Component>
+    <Component Id="BrowserLinks" Directory="INSTALLFOLDER" Condition="NOT EDGEEXE OR (LocalAppDataFolder &gt;&lt; &quot;#&quot;) OR (LocalAppDataFolder &gt;&lt; &quot;%&quot;)">
+      <RegistryValue Root="HKCU" Key="Software\Figloom\Installer" Name="BrowserLinks"
+                     Type="integer" Value="1" KeyPath="yes" />
+      <Shortcut Id="BrowserMenu" Name="Figloom" Directory="ProgramMenuFolder" Icon="Figloom.ico"
+                Target="[#WebEntry]" WorkingDirectory="INSTALLFOLDER" />
+      <Shortcut Id="BrowserDesktop" Name="Figloom" Directory="DesktopFolder" Icon="Figloom.ico"
+                Target="[#WebEntry]" WorkingDirectory="INSTALLFOLDER" />
+    </Component>
+
+    <!-- 只为当前用户关联原生扩展名，不改动 Visio、JSON 或 Windows 的 UserChoice。 -->
+    <Component Id="ProjectFiles" Guid="ADC05C89-4B15-4981-B139-CF39FB1F0AD8" Directory="INSTALLFOLDER" Condition="EDGEEXE">
+      <File Id="OpenProject" Source="$(var.ProjectLauncher)" />
+      <RegistryValue Root="HKCU" Key="Software\Classes\.figloom" Type="string" Value="Figloom.Project" KeyPath="yes" />
+      <RegistryValue Root="HKCU" Key="Software\Classes\Figloom.Project" Type="string" Value="Figloom 工程" />
+      <RegistryValue Root="HKCU" Key="Software\Classes\Figloom.Project\DefaultIcon" Type="string"
+                     Value="&quot;[#FigloomIcon]&quot;,0" />
+      <RegistryValue Root="HKCU" Key="Software\Classes\Figloom.Project\Application" Name="ApplicationName"
+                     Type="string" Value="Figloom" />
+      <RegistryValue Root="HKCU" Key="Software\Classes\Figloom.Project\shell\open\command" Type="string"
+                     Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -File &quot;[#OpenProject]&quot; &quot;%1&quot;" />
+    </Component>
+
+    <Feature Id="Figloom" Title="Figloom">
+      <ComponentRef Id="ProjectFiles" />
+      <ComponentRef Id="Branding" />
+      <ComponentRef Id="WebAssets" />
+      <ComponentRef Id="EdgeLinks" />
+      <ComponentRef Id="BrowserLinks" />
+    </Feature>
+  </Package>
+</Wix>

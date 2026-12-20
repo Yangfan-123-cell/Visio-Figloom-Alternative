@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "name": "Encoder",
+  "width": 680,
+  "height": 210,
+  "nodes": [
+    {"id": "image", "kind": "maps", "x": 46, "y": 52, "w": 110, "h": 106},
+    {"id": "encoder", "kind": "round", "x": 236, "y": 60, "w": 194, "h": 90, "text": "Encoder", "size": 30, "bold": true, "fill": "#efeaff", "stroke": "#9974ce"},
+    {"id": "z", "kind": "math", "x": 515, "y": 70, "w": 130, "h": 70, "text": "\\mathbf{z}_v \\in \\mathbb{R}^d", "size": 27}
+  ],
+  "edges": [
+    {"id": "e1", "start": {"id": "image", "side": "right"}, "end": {"id": "encoder", "side": "left"}},
+    {"id": "e2", "start": {"id": "encoder", "side": "right"}, "end": {"id": "z", "side": "left"}}
+  ]
+}
