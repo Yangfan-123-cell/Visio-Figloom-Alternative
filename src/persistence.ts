@@ -2,6 +2,7 @@ import { tr } from './i18n'
 import { uid, type Project } from './model'
 import { parseProject } from './parse'
 import type { Workspace, DiskFile } from './projectFile'
+import type { Asset } from './assets'
 
 export type Entry = { id: string; file?: string; source?: string; disk?: DiskFile }
 export type Recent = Entry & { name: string; time: number; count: number }
@@ -87,6 +88,29 @@ function change(update: (list: Recent[], store: IDBObjectStore) => Recent[]) {
 }
 
 export const recent = () => change((list) => list)
+
+// 素材和工程使用不同类型的键。逐项写入，导入时整个素材包共用一次事务。
+const assetKey = (id: string) => [key, 'assets', id]
+export function localAssets() {
+  return transaction<Asset[]>((store, done) => {
+    const req = store.getAll(IDBKeyRange.bound(assetKey(''), assetKey('\uffff')))
+    req.onsuccess = () => done(req.result.sort((a, b) => b.time - a.time))
+  })
+}
+export function saveAssets(items: Asset[]) {
+  return transaction<void>((store, done) => {
+    const time = Date.now()
+    for (const item of items) store.put({ ...item, time }, assetKey(item.id))
+    done()
+  }, 'readwrite')
+}
+export function deleteAsset(id: string) {
+  return transaction<void>((store, done) => {
+    store.delete(assetKey(id))
+    done()
+  }, 'readwrite')
+}
+
 export const forget = (id: string) =>
   change((list, store) => {
     store.delete(storageKey(id))

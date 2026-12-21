@@ -17,6 +17,7 @@ import {
   Scan,
   LayoutTemplate,
   Keyboard,
+  Sparkles,
   Globe,
   FilePlus2,
   FolderOpen,
@@ -43,6 +44,9 @@ import { readVisio, type VisioFile } from './visioFile'
 import { Board } from './Board'
 import { Properties } from './Properties'
 import { Library } from './Library'
+import { Assets } from './AssetPanel'
+import { Assistant } from './Assistant'
+import { collectAsset, diagramCenter, insertFragment, type Asset } from './assets'
 import { Dialogs, Modal } from './Dialogs'
 import { readProject } from './parse'
 import { desktopRequest } from './desktop'
@@ -92,6 +96,7 @@ const commands: Record<string, [Message, string?, ReactNode?]> = {
   snap: ['智能吸附'],
   help: ['快捷键', '?'],
   rename: ['重命名'],
+  collect: ['收藏选区'],
 }
 const menus: Record<string, string[]> = {
   文件: [
@@ -110,7 +115,19 @@ const menus: Record<string, string[]> = {
   ],
   编辑: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'duplicate', 'delete', '-', 'all', 'group', 'ungroup'],
   视图: ['fit', 'left', 'right', '-', 'grid', 'snap', '-', 'help'],
-  context: ['cut', 'copy', 'paste', 'duplicate', '-', 'group', 'ungroup', 'front', 'back', 'delete'],
+  context: [
+    'cut',
+    'copy',
+    'paste',
+    'duplicate',
+    'collect',
+    '-',
+    'group',
+    'ungroup',
+    'front',
+    'back',
+    'delete',
+  ],
 }
 const keyMap: Record<string, string> = {
   a: 'all',
@@ -169,6 +186,11 @@ function App() {
   const [toast, tell] = useState('')
   const [left, toggleLeft] = useState(window.innerWidth > 870)
   const [right, toggleRight] = useState(window.innerWidth > 1070)
+  const [assistant, showAssistant] = useState(false)
+  const [reference, setReference] = useState<{ src: string }>()
+  const [libraryTab, changeLibraryTab] = useState(0)
+  const [asset, editAsset] = useState<Asset>()
+  const draggedAsset = useRef<Asset | undefined>(undefined)
   const [writing, setWriting] = useState(false)
   const [saved, status] = useState('saved')
   const [context, at] = useState({ x: 0, y: 0 })
@@ -193,9 +215,10 @@ function App() {
     resize({ w: target.clientWidth, h: target.clientHeight })
     const narrow = window.matchMedia('(max-width: 870px)')
     function hidePanels() {
-      if (narrow.matches) {
+      if (narrow.matches && !document.querySelector('dialog[open]')) {
         toggleLeft(false)
         toggleRight(false)
+        showAssistant(false)
       }
     }
     narrow.addEventListener('change', hidePanels)
@@ -278,6 +301,9 @@ function App() {
     )
       return
     generation.current++
+    showAssistant(false)
+    setReference(undefined)
+    editAsset(undefined)
     lastSaved.current = undefined
     setEntry(nextEntry)
     setHome(false)
@@ -337,6 +363,30 @@ function App() {
   function add(k: Kind, p?: Point, options?: Partial<Shape>) {
     if (k === 'image') image.current?.click()
     else insert(k, p, options)
+  }
+  function place(part: Project, point?: Point, diagram = false) {
+    const center = diagram
+      ? diagramCenter(doc, part)
+      : (point ?? toWorld({ x: stage.w / 2, y: stage.h / 2 }, view, doc, stage))
+    if (!center) {
+      notify(tr('固定页面放不下这张图，请先开启自动扩展或调大页面'))
+      return
+    }
+    const result = insertFragment(doc, part, center, !!point)
+    reset()
+    if (diagram) {
+      // 先扩纸再适配视口，防止较大的生成图在插入后跑到可见区域外。
+      commit(expandPaper(result.doc, paperBounds(result.doc)), result.ids)
+      setView(fit)
+      if (window.innerWidth <= 870) showAssistant(false)
+    } else {
+      commit(result.doc, result.ids)
+      if (window.innerWidth <= 870) toggleLeft(false)
+    }
+  }
+  function openAssistant() {
+    if (window.innerWidth <= 870) toggleLeft(false)
+    showAssistant(true)
   }
   async function imported(
     f: File,
@@ -543,11 +593,36 @@ function App() {
       case 'fit':
         setView(fit)
         break
+      case 'collect':
+        try {
+          editAsset(collectAsset(doc, ids))
+          changeLibraryTab(1)
+          toggleLeft(true)
+          if (window.innerWidth <= 870) {
+            toggleRight(false)
+            showAssistant(false)
+          }
+        } catch (e) {
+          if (e instanceof Error) notify(e.message)
+        }
+        break
+      case 'assistant':
+        if (assistant) showAssistant(false)
+        else openAssistant()
+        break
       case 'left':
-        if (!left && window.innerWidth <= 870) toggleRight(false)
+        if (!left && window.innerWidth <= 870) {
+          toggleRight(false)
+          showAssistant(false)
+        }
         toggleLeft(!left)
         break
       case 'right':
+        if (assistant) {
+          showAssistant(false)
+          toggleRight(true)
+          break
+        }
         if (!right && window.innerWidth <= 870) toggleLeft(false)
         toggleRight(!right)
         break
@@ -572,7 +647,7 @@ function App() {
       return () => window.removeEventListener('keydown', startKey)
     }
     function down(e: KeyboardEvent) {
-      if (document.querySelector('.cp-panel')) return
+      if (document.querySelector('.cp-panel,dialog[open]')) return
 
       if (e.key === 'Escape') {
         show('')
@@ -626,6 +701,7 @@ function App() {
     function copy(e: ClipboardEvent) {
       if (
         dialog ||
+        document.querySelector('dialog[open]') ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
         !ids.length
@@ -636,7 +712,13 @@ function App() {
       action(e.type)
     }
     function paste(e: ClipboardEvent) {
-      if (dialog || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (
+        dialog ||
+        document.querySelector('dialog[open]') ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      )
+        return
       const img = e.clipboardData?.files[0]
       if (img?.type.startsWith('image/')) void read(img)
       else action('paste')
@@ -666,7 +748,8 @@ function App() {
     (key === 'undo' && !timeline.past.length) ||
     (key === 'redo' && !timeline.next.length) ||
     (key === 'paste' && !clipboard.current) ||
-    (['copy', 'cut', 'duplicate', 'delete', 'ungroup', 'front', 'back'].includes(key) && !ids.length) ||
+    (['copy', 'cut', 'duplicate', 'collect', 'delete', 'ungroup', 'front', 'back'].includes(key) &&
+      !ids.length) ||
     (key === 'group' && ids.length < 2)
   function popup(k: string) {
     const checks: Record<string, boolean> = { left, right, grid: settings.grid, snap: settings.snap }
@@ -678,7 +761,7 @@ function App() {
             ? {
                 position: 'fixed',
                 left: Math.min(context.x, window.innerWidth - 215),
-                top: Math.min(context.y, window.innerHeight - 345),
+                top: Math.max(0, Math.min(context.y, window.innerHeight - 386)),
               }
             : undefined
         }
@@ -807,6 +890,17 @@ function App() {
               </span>
               <button
                 type="button"
+                className="ai-toggle"
+                aria-pressed={assistant}
+                aria-label={tr('AI 绘图')}
+                title={tr('AI 绘图')}
+                onClick={() => action('assistant')}
+              >
+                <Sparkles />
+                <span>{tr('AI 绘图')}</span>
+              </button>
+              <button
+                type="button"
                 className="save-project secondary"
                 aria-label={tr('保存工程')}
                 title={
@@ -843,7 +937,32 @@ function App() {
           <main>
             {left && (
               <aside className="library">
-                <Library add={add} doc={doc} ids={ids} select={select} lock={lock} />
+                <Library
+                  add={add}
+                  doc={doc}
+                  ids={ids}
+                  select={select}
+                  lock={lock}
+                  tab={libraryTab}
+                  setTab={changeLibraryTab}
+                  assets={
+                    <Assets
+                      canCollect={!!ids.length}
+                      collect={() => action('collect')}
+                      draft={asset}
+                      edit={editAsset}
+                      place={place}
+                      drag={(a) => {
+                        draggedAsset.current = a
+                      }}
+                      redraw={(src) => {
+                        setReference({ src })
+                        openAssistant()
+                      }}
+                      notify={notify}
+                    />
+                  }
+                />
               </aside>
             )}
             <div className="workspace" ref={canvas}>
@@ -867,6 +986,9 @@ function App() {
                   openText,
                 }}
                 dropFile={read}
+                dropAsset={(id, point) => {
+                  if (draggedAsset.current?.id === id) place(draggedAsset.current.doc, point)
+                }}
                 context={(p) => {
                   at(p)
                   show('context')
@@ -941,7 +1063,19 @@ function App() {
                 </button>
               </div>
             </div>
-            {right && (
+            <Assistant
+              locale={locale}
+              key={entry?.id}
+              open={assistant}
+              close={() => showAssistant(false)}
+              doc={doc}
+              ids={ids}
+              reference={reference}
+              setReference={(src) => setReference(src ? { src } : undefined)}
+              insert={(part) => place(part, undefined, true)}
+              notify={notify}
+            />
+            {right && !assistant && (
               <aside className="properties">
                 <Properties
                   {...{ doc, ids, commit, settings, action }}

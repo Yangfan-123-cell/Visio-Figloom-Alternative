@@ -1,5 +1,5 @@
 import { tr, type Message, english } from './i18n'
-import { memo, useState } from 'react'
+import { memo, useState, type ReactNode } from 'react'
 import {
   ChevronDown,
   Search,
@@ -12,6 +12,7 @@ import {
   X,
   Type,
   Sigma,
+  BookMarked,
 } from 'lucide-react'
 import { ShapeArt } from './art'
 import { labels, node, isGlyph, type basic, type Kind, type Project } from './model'
@@ -122,19 +123,24 @@ const aliases: Partial<Record<Basic, string>> = {
   frame: '容器 虚线框',
 }
 export function Library({
+  tab,
+  setTab,
+  assets,
   add,
   doc,
   ids,
   select,
   lock,
 }: {
+  tab: number
+  setTab: (tab: number) => void
+  assets: ReactNode
   add: (k: Kind) => void
   doc: Project
   ids: string[]
   select: (ids: string[]) => void
   lock: (id: string) => void
 }) {
-  const [tab, setTab] = useState(0)
   const [query, setQuery] = useState('')
   const [folded, fold] = useState<string[]>([])
   const q = query.trim().toLowerCase()
@@ -157,104 +163,111 @@ export function Library({
   return (
     <>
       <div className="tabs">
-        {[tr('图形库'), tr('图层')].map((t, i) => (
+        {[tr('图形库'), tr('素材'), tr('图层')].map((t, i) => (
           <button
             type="button"
             key={t}
             className={tab === i ? 'current' : ''}
+            aria-pressed={tab === i}
             onClick={() => {
               setTab(i)
               setQuery('')
             }}
           >
-            {i ? <Layers /> : <Shapes />}
+            {[<Shapes key="shape" />, <BookMarked key="book" />, <Layers key="layers" />][i]}
             {t}
           </button>
         ))}
       </div>
-      <label className="search">
-        <Search />
-        <input
-          placeholder={tab ? tr('搜索图层') : tr('搜索图形')}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        {query && (
-          <button type="button" title={tr('清空搜索')} onClick={() => setQuery('')}>
-            <X />
-          </button>
-        )}
-      </label>
-      <div className="scroll">
-        {tab === 0 ? (
-          <>
-            {matches.map(({ title, visible }) => {
-              const closed = folded.includes(title) && !q
-              return (
-                <div className="collection" key={title}>
-                  <button
-                    type="button"
-                    className="collapse"
-                    aria-expanded={!closed}
-                    onClick={() => fold(closed ? folded.filter((t) => t !== title) : [...folded, title])}
-                  >
-                    {tr(title)}
-                    <ChevronDown style={{ transform: closed ? 'rotate(-90deg)' : '' }} />
-                  </button>
-                  {!closed && (
-                    <div className="tiles basics">
-                      {visible.map((k) => (
-                        <button
-                          type="button"
-                          key={k}
-                          title={tr(labels[k])}
-                          aria-label={tr(labels[k])}
-                          draggable
-                          onDragStart={(e) => {
-                            e.dataTransfer.effectAllowed = 'copy'
-                            e.dataTransfer.setData('application/figloom', k)
-                          }}
-                          onClick={() => add(k)}
-                        >
-                          <Thumb kind={k} />
-                        </button>
-                      ))}
+      {tab === 1 ? (
+        assets
+      ) : (
+        <>
+          <label className="search">
+            <Search />
+            <input
+              placeholder={tab ? tr('搜索图层') : tr('搜索图形')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query && (
+              <button type="button" title={tr('清空搜索')} onClick={() => setQuery('')}>
+                <X />
+              </button>
+            )}
+          </label>
+          <div className="scroll">
+            {tab === 0 ? (
+              <>
+                {matches.map(({ title, visible }) => {
+                  const closed = folded.includes(title) && !q
+                  return (
+                    <div className="collection" key={title}>
+                      <button
+                        type="button"
+                        className="collapse"
+                        aria-expanded={!closed}
+                        onClick={() => fold(closed ? folded.filter((t) => t !== title) : [...folded, title])}
+                      >
+                        {tr(title)}
+                        <ChevronDown style={{ transform: closed ? 'rotate(-90deg)' : '' }} />
+                      </button>
+                      {!closed && (
+                        <div className="tiles basics">
+                          {visible.map((k) => (
+                            <button
+                              type="button"
+                              key={k}
+                              title={tr(labels[k])}
+                              aria-label={tr(labels[k])}
+                              draggable
+                              onDragStart={(e) => {
+                                e.dataTransfer.effectAllowed = 'copy'
+                                e.dataTransfer.setData('application/figloom', k)
+                              }}
+                              onClick={() => add(k)}
+                            >
+                              <Thumb kind={k} />
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              )
-            })}
-            {!matches.length && <div className="quiet">{tr('没有匹配的图形')}</div>}
-          </>
-        ) : (
-          layers.map((n) => {
-            const name = n.text || ('x' in n ? tr(labels[n.kind]) : tr('连线'))
-            if (!name.toLowerCase().includes(q)) return null
-            return (
-              <div key={n.id} className={`layer ${ids.includes(n.id) ? 'active' : ''}`}>
-                <button
-                  type="button"
-                  title={name}
-                  onClick={(e) => select(e.shiftKey ? [...new Set([...ids, n.id])] : [n.id])}
-                >
-                  {'x' in n ? <Thumb kind={n.kind} small /> : <MoveRight />}
-                  <span>{name}</span>
-                </button>
-                {'x' in n && (
-                  <button
-                    type="button"
-                    className="tiny"
-                    title={n.locked ? tr('解锁') : tr('锁定')}
-                    onClick={() => lock(n.id)}
-                  >
-                    {n.locked ? <LockKeyhole /> : <LockKeyholeOpen />}
-                  </button>
-                )}
-              </div>
-            )
-          })
-        )}
-      </div>
+                  )
+                })}
+                {!matches.length && <div className="quiet">{tr('没有匹配的图形')}</div>}
+              </>
+            ) : (
+              layers.map((n) => {
+                const name = n.text || ('x' in n ? tr(labels[n.kind]) : tr('连线'))
+                if (!name.toLowerCase().includes(q)) return null
+                return (
+                  <div key={n.id} className={`layer ${ids.includes(n.id) ? 'active' : ''}`}>
+                    <button
+                      type="button"
+                      title={name}
+                      onClick={(e) => select(e.shiftKey ? [...new Set([...ids, n.id])] : [n.id])}
+                    >
+                      {'x' in n ? <Thumb kind={n.kind} small /> : <MoveRight />}
+                      <span>{name}</span>
+                    </button>
+                    {'x' in n && (
+                      <button
+                        type="button"
+                        className="tiny"
+                        title={n.locked ? tr('解锁') : tr('锁定')}
+                        onClick={() => lock(n.id)}
+                      >
+                        {n.locked ? <LockKeyhole /> : <LockKeyholeOpen />}
+                      </button>
+                    )}
+                  </div>
+                )
+              })
+            )}
+          </div>
+        </>
+      )}
     </>
   )
 }

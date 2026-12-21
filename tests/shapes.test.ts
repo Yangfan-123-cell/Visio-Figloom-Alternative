@@ -15,6 +15,9 @@ test('侧栏只展示通用图形，每个图标都支持拖动和读屏名称',
   const noop = () => {}
   const markup = renderToStaticMarkup(
     createElement(Library, {
+      tab: 0,
+      setTab: noop,
+      assets: null,
       doc: blank(),
       add: noop,
       select: noop,

@@ -52,6 +52,7 @@ type Props = {
   add: (k: Kind, p?: Point, options?: Partial<Shape>) => void
   openText: (id: string) => void
   dropFile: (file: File, p: Point) => void
+  dropAsset: (id: string, p: Point) => void
   context: (p: Point) => void
 }
 type Drag = (
@@ -362,7 +363,9 @@ export function Board(props: Props) {
       onDrop={(e) => {
         e.preventDefault()
         const k = e.dataTransfer.getData('application/figloom')
-        if (k) props.add(k as Kind, world(e))
+        const asset = e.dataTransfer.getData('application/figloom-asset')
+        if (asset) props.dropAsset(asset, world(e))
+        else if (k) props.add(k as Kind, world(e))
         else if (e.dataTransfer.files[0]) props.dropFile(e.dataTransfer.files[0], world(e))
       }}
       onDragOver={(e) => e.preventDefault()}

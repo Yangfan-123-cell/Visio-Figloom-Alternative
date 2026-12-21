@@ -6,12 +6,12 @@ Figloom is an offline vector editor for drawing model architectures, research wo
 
 ## Download and install
 
-Choose a Figloom 0.6.0 download below or see the [latest release](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest). Both editions work offline without Node.js or Visio.
+Choose a Figloom 0.7.0 download below or see the [latest release](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest). Both editions work offline without Node.js or Visio.
 
 | Edition | Download | Getting started |
 | --- | --- | --- |
-| Windows 10/11 x64 | [Figloom-Setup-0.6.0-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.6.0/Figloom-Setup-0.6.0-x64.msi) | Double-click the installer, then launch Figloom from the desktop or Start menu. With Edge installed, you can also double-click a `.figloom` file. |
-| Portable | [Figloom-Portable-0.6.0.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.6.0/Figloom-Portable-0.6.0.zip) | Extract the ZIP to a folder you plan to keep. Open `index.html` in Edge or Chrome. |
+| Windows 10/11 x64 | [Figloom-Setup-0.7.0-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.7.0/Figloom-Setup-0.7.0-x64.msi) | Double-click the installer, then launch Figloom from the desktop or Start menu. With Edge installed, you can also double-click a `.figloom` file. |
+| Portable | [Figloom-Portable-0.7.0.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.7.0/Figloom-Portable-0.7.0.zip) | Extract the ZIP to a folder you plan to keep. Open `index.html` in Edge or Chrome. |
 
 The Windows installer is unsigned. If Windows blocks it, use the portable edition. GitHub’s **Source code** archives are for [building from source](#build-from-source).
 
@@ -33,6 +33,40 @@ You can switch while editing. Your project name, labels, equations, selection, a
 Click the Figloom logo in the upper left or choose **File → Home and recent projects** to return to the start screen. The matrices and charts in the templates are illustrations. Replace them with your own experimental results.
 
 ![Figloom start screen with a blank canvas option, file picker, recent projects, and templates](docs/start-en.png)
+
+## Reuse a figure or a module
+
+- In **Assets → Clip from paper**, open a PDF, PNG, JPG or WebP, or paste a screenshot. Choose the page, drag around the part you need, then click **Save to assets**. You can remove the white background and save several clips in one session. The library records the filename and PDF page. Clips are PNG images.
+- For an editable module, select shapes on the canvas and choose **Assets → Save selection**. Figloom keeps the internal connectors. Click or drag a card into any project to create an independent copy.
+- The library lives in the current browser at this installation path. Use **Export library** to back it up as a `.figlib` file before moving the portable edition. Search by name or source to export a subset. **Import library** adds items to the current library.
+
+![Clipping a vision encoder from a PDF and removing its white background](docs/clip-en.png)
+
+## Draw with AI or paste Mermaid
+
+Open **AI drawing** above the canvas. **Try offline example** works without a model. On the **Mermaid** tab, edit the text, check the preview, then click **Insert into canvas**. The result contains native shapes and attached connectors. The original drawing stays intact. Press **Ctrl + Z** to undo the insertion.
+
+```mermaid
+flowchart LR
+  I["Image"] --> V("Vision encoder")
+  T["Text"] --> L("Text encoder")
+  V --> F{{"Fusion"}}
+  L --> F
+  F --> P(["Prediction"])
+```
+
+Figloom supports a subset of Mermaid `flowchart` and `graph`, including common node shapes, branches, edge labels, feedback loops and basic colors. Use one connection per line. The limit is 64 nodes and 128 edges. Subgraphs, scripts and click actions are unsupported.
+
+![Two editable encoders made with Codex and Antigravity, stored in the asset library](docs/ai-en.png)
+
+### Optional CLI connection
+
+1. Install Node.js 22 or newer and sign in to [Codex CLI](https://developers.openai.com/codex/noninteractive/) or [Antigravity CLI](https://antigravity.google/docs/cli/headless/). The commands `node` and `codex` or `agy` must be on your PATH.
+2. On Windows open **Figloom AI** from the Start menu. For the portable edition run `node figloom-ai.mjs` in the extracted folder. Leave the terminal open.
+3. In the installed or extracted editor, open **AI drawing → Describe**, select the provider, click **Pair CLI** and paste the private code from the terminal. Describe the diagram, review the prompt, then click **Generate**. For a different AI, choose **Other AI**, copy the prompt and paste the reply in **Mermaid**.
+4. Both CLIs accept text. **Attach selection** includes a snapshot of supported labels and links. For an image, click **Redraw with Codex** on an image asset or attach one selected image. Check the reconstructed labels and arrows before using the result.
+
+The [companion](desktop/figloom-ai.mjs) listens on the loopback interface and only pairs with the local file edition. It stops after 30 idle minutes or when you press **Ctrl + C**. Local clipping and layout stay offline. **Generate** sends the prompt and any explicit attachments through the selected CLI, which may use account credits and retain request history. Figloom never attaches the original PDF or the whole project. The pairing code stays in memory.
 
 ## Open and save projects
 

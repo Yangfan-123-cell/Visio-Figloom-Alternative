@@ -1,10 +1,11 @@
 {
   "name": "figloom",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Offline scientific diagram editor",
   "scripts": {
     "test": "node --import tsx --test tests/*.test.ts",
     "dev": "vite",
+    "ai": "node desktop/figloom-ai.mjs",
     "installer": "npm run build && powershell.exe -NoProfile -File desktop/installer/build.ps1",
     "build": "tsc --noEmit && vite build && node scripts/notices.mjs",
     "e2e": "playwright test",
@@ -16,6 +17,7 @@
     "fflate": "^0.8.4",
     "lucide-react": "^1.94.0",
     "mathjax-full": "^3.2.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

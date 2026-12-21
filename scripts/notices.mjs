@@ -17,6 +17,8 @@ const headers = new Map([
 // npm 的锁文件包含嵌套依赖，也标出了只用于开发的依赖与平台可选包。
 for (const [relative, entry] of Object.entries(packages)) {
   if (!relative.startsWith('node_modules/') || entry.dev) continue
+  // PDF.js 的 Node 渲染后端及其平台包不进入浏览器构建。
+  if (relative.startsWith('node_modules/@napi-rs/canvas') && entry.optional) continue
   const folder = join(root, relative)
   if (entry.optional && !existsSync(folder)) continue
   const pkg = JSON.parse(read(join(folder, 'package.json')))
@@ -33,6 +35,19 @@ for (const [relative, entry] of Object.entries(packages)) {
     if (copyright) notices.add(copyright)
   }
   for (const file of files) notices.add(read(join(folder, file)))
+  if (pkg.name === 'pdfjs-dist') {
+    // 与 paper.ts 内嵌的 CMap、符号字体和图片解码器保持一致。
+    for (const file of [
+      'cmaps/LICENSE',
+      'standard_fonts/LICENSE_FOXIT',
+      'wasm/LICENSE_JBIG2',
+      'wasm/LICENSE_PDFJS_JBIG2',
+      'wasm/LICENSE_OPENJPEG',
+      'wasm/LICENSE_PDFJS_OPENJPEG',
+    ]) {
+      notices.add(`${file}\n${read(join(folder, file))}`)
+    }
+  }
 
   if (!files.some((name) => /^(licen[cs]e|copying)/i.test(name))) {
     // mj-context-menu 的 npm 包声明 Apache-2.0，但未附协议文件。复用本地标准文本。
@@ -48,5 +63,6 @@ for (const [relative, entry] of Object.entries(packages)) {
 
 mkdirSync(dist, { recursive: true })
 copyFileSync(join(root, 'LICENSE'), join(dist, 'LICENSE'))
+copyFileSync(join(root, 'desktop', 'figloom-ai.mjs'), join(dist, 'figloom-ai.mjs'))
 const separator = `\n\n${'-'.repeat(72)}\n\n`
 writeFileSync(join(dist, 'THIRD_PARTY_NOTICES.txt'), `${sections.join(separator)}\n`)

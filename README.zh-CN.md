@@ -6,12 +6,12 @@
 
 ## 下载与安装
 
-点击下表中的文件名下载 Figloom 0.6.0，或前往 [Releases](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest) 查看最新版本。两个版本都可以离线绘图，无需安装 Node.js 或 Visio。
+点击下表中的文件名下载 Figloom 0.7.0，或前往 [Releases](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest) 查看最新版本。两个版本都可以离线绘图，无需安装 Node.js 或 Visio。
 
 | 使用方式 | 下载文件 | 如何打开 |
 | --- | --- | --- |
-| Windows 10/11 x64 安装版 | [Figloom-Setup-0.6.0-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.6.0/Figloom-Setup-0.6.0-x64.msi) | 双击安装，从桌面或开始菜单启动。安装了 Edge 时也可双击 `.figloom` 工程。 |
-| 免安装版 | [Figloom-Portable-0.6.0.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.6.0/Figloom-Portable-0.6.0.zip) | 解压到固定文件夹，用 Edge 或 Chrome 打开其中的 `index.html`。 |
+| Windows 10/11 x64 安装版 | [Figloom-Setup-0.7.0-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.7.0/Figloom-Setup-0.7.0-x64.msi) | 双击安装，从桌面或开始菜单启动。安装了 Edge 时也可双击 `.figloom` 工程。 |
+| 免安装版 | [Figloom-Portable-0.7.0.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.7.0/Figloom-Portable-0.7.0.zip) | 解压到固定文件夹，用 Edge 或 Chrome 打开其中的 `index.html`。 |
 
 安装包暂未签名。如果系统拦截安装，可以选用免安装版。GitHub 的 **Source code** 下载项供开发者从源码构建。
 
@@ -22,6 +22,40 @@
 切换时会保留工程名、图中文字、公式、选区和撤销记录。两种界面都支持中英文搜索图形，例如输入 `矩形` 或 `rectangle`。
 
 ![Figloom 多模态框架图编辑界面](docs/editor.png)
+
+## 复用论文素材
+
+- 打开左侧 **素材 → 提取素材**，选择 PDF、PNG、JPG、WebP 或粘贴截图。切换到目标页，拖动框选局部，点击 **保存到素材库**。可将白色设为透明，也可以在一页上连续裁出多个模块。裁下的是 PNG 图片，素材库会记录文件名和 PDF 页码。
+- 要保留可编辑结构，在画布上框选图形，点击 **素材 → 收藏选区**。图形之间的连线会一起保存。点击素材或将它拖到另一个工程中，每次都会生成独立副本。
+- 素材保存在当前浏览器的本机存储中，按安装路径区分。移动免安装版前，可以用 **导出素材包** 备份为 `.figlib`。搜索名称或来源后可以只导出筛选结果。**导入素材包** 会将素材追加到当前库。
+
+![框选 PDF 里的视觉编码器并将白色背景设为透明](docs/clip.png)
+
+## AI 绘图与 Mermaid
+
+点击顶部 **AI 绘图 → 试用离线示例**，无需登录模型。也可以在 **Mermaid** 页粘贴下面的代码，检查预览后点击 **插入画布**。新图由可编辑的原生图形和附着连线组成，保留画布上的原有内容。按 **Ctrl + Z** 可一次撤销插入。
+
+```mermaid
+flowchart LR
+  I["Image"] --> V("Vision encoder")
+  T["Text"] --> L("Text encoder")
+  V --> F{{"Fusion"}}
+  L --> F
+  F --> P(["Prediction"])
+```
+
+支持 Mermaid 的 `flowchart` 和 `graph` 常用子集，包括常见形状、分支、带标签的连线、反馈回路和基础配色。建议一行写一条连线。单次最多 64 个节点和 128 条连线，暂不支持子图、脚本或点击指令。
+
+![用 Codex 和 Antigravity 生成可编辑框图并收藏到素材库](docs/ai.png)
+
+### 可选的本机 AI 连接
+
+1. 安装 Node.js 22 或更高版本，登录 [Codex CLI](https://developers.openai.com/codex/noninteractive/) 或 [Antigravity CLI](https://antigravity.google/docs/cli/headless/)。确保终端能找到 `node` 以及 `codex` 或 `agy`。
+2. 在 Windows 开始菜单打开 **Figloom AI**。免安装版在解压目录运行 `node figloom-ai.mjs`。保持终端窗口打开。
+3. 在安装版或免安装版的 **AI 绘图 → 描述绘图** 中选择助手，点击 **连接助手**，粘贴终端里的配对码。填写要求，核对完整提示词后点 **生成**。还可以选择 **其他 AI**，将提示词复制给它，再把回复粘贴到 **Mermaid** 页。
+4. 两种助手都能根据文字绘图。**附上选区结构** 会加入当前选区中支持的文字和连接关系。需要看图重绘时，点击图片素材上的 **用 Codex 重绘**，也可在画布上选中一张图片再附上。插入前请核对模型识别的标签和箭头。
+
+[连接程序](desktop/figloom-ai.mjs) 只监听本机回环地址，仅与本地文件版编辑器配对。按 **Ctrl + C** 即可退出，闲置 30 分钟也会自动关闭。裁剪和排版在本机完成。点击 **生成** 后，所选 CLI 会收到提示词和主动添加的附件，可能消耗账号额度并保留请求记录。Figloom 不会自动附上整份 PDF 或工程，配对码只保存在内存里。
 
 ## 打开与保存
 

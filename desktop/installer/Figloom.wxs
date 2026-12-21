@@ -38,9 +38,19 @@
       <RegistryValue Root="HKCU" Key="Software\Figloom\Installer" Name="Web"
                      Type="string" Value="[ProductVersion]" KeyPath="yes" />
       <File Id="WebEntry" Source="$(var.Stage)\index.html" />
+      <File Id="AICompanion" Source="$(var.Stage)\figloom-ai.mjs" />
       <File Source="$(var.Stage)\LICENSE" />
       <File Source="$(var.Stage)\THIRD_PARTY_NOTICES.txt" />
       <RemoveFolder Id="RemoveWeb" On="uninstall" />
+    </Component>
+
+    <!-- 仅在用户选择此快捷方式时启动本机助手，编辑器本身不依赖 Node.js。 -->
+    <Component Id="AIShortcut" Directory="INSTALLFOLDER">
+      <RegistryValue Root="HKCU" Key="Software\Figloom\Installer" Name="AIShortcut"
+                     Type="integer" Value="1" KeyPath="yes" />
+      <Shortcut Id="AIMenu" Name="Figloom AI" Directory="ProgramMenuFolder" Icon="Figloom.ico"
+                Target="[System64Folder]cmd.exe" WorkingDirectory="WebFolder"
+                Arguments="/d /c node.exe figloom-ai.mjs || pause" />
     </Component>
 
     <!-- 固定入口文件路径，沿用现有浏览器配置。无 Edge 或目录名含 URL 特殊字符时由系统打开 HTML。 -->
@@ -77,6 +87,7 @@
     </Component>
 
     <Feature Id="Figloom" Title="Figloom">
+      <ComponentRef Id="AIShortcut" />
       <ComponentRef Id="ProjectFiles" />
       <ComponentRef Id="Branding" />
       <ComponentRef Id="WebAssets" />
