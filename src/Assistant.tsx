@@ -3,6 +3,7 @@ import {
   ArrowDownToLine,
   ArrowUpRight,
   Cable,
+  CircleCheck,
   CodeXml,
   Copy,
   FileImage,
@@ -12,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { generate, local as t, pair, type Connection, type Provider } from './aiClient'
+import type { AIState } from './aiSession'
 import { diagramPrompt, exampleDiagram, parseDiagram, toDiagram } from './diagram'
 import { Preview } from './art'
 import { Modal } from './Dialogs'
@@ -20,6 +22,8 @@ import type { Project } from './model'
 import './assistant.css'
 
 type Props = {
+  ai: AIState
+  onPair: (link?: Connection) => void
   locale: Language
   open: boolean
   close: () => void
@@ -31,10 +35,15 @@ type Props = {
   notify: (s: string) => void
 }
 
-// 配对信息只活在当前窗口内，不写入浏览器、工程或 URL。
-let session: Connection | undefined
-
-function Connect({ connect, close }: { connect: (c?: Connection) => void; close: () => void }) {
+function Connect({
+  session,
+  connect,
+  close,
+}: {
+  session?: Connection
+  connect: (c?: Connection) => void
+  close: () => void
+}) {
   const [code, setCode] = useState('')
   const [error, fail] = useState('')
   const [busy, wait] = useState(false)
@@ -47,8 +56,8 @@ function Connect({ connect, close }: { connect: (c?: Connection) => void; close:
       if (!result.available.codex && !result.available.antigravity)
         throw new Error(
           t(
-            '没有检测到 Codex 或 Antigravity CLI，请安装并登录，再重启 Figloom AI。',
-            'No supported CLI detected. Install and sign in to Codex or Antigravity CLI, then restart Figloom AI.',
+            '没有检测到 Codex 或 Antigravity CLI，请安装并登录，再重新打开 Figloom。',
+            'No supported CLI detected. Install and sign in to Codex or Antigravity CLI, then reopen Figloom.',
           ),
         )
       connect(result)
@@ -75,8 +84,8 @@ function Connect({ connect, close }: { connect: (c?: Connection) => void; close:
         </p>
         <p>
           {t(
-            '在 Windows 开始菜单打开 Figloom AI。免安装版在解压目录运行以下命令。',
-            'Open Figloom AI from the Windows Start menu. For the portable edition run this command in the extracted folder.',
+            '在 Windows 上，用 Figloom 快捷方式或双击解压目录的 Figloom.cmd 即可自动连接。直接打开 HTML 时，可在该目录运行以下命令手动连接。',
+            'Use the Figloom shortcut or open Figloom.cmd on Windows to connect automatically. For a standalone HTML file, run this command in its folder to pair manually.',
           )}
         </p>
         <code>node figloom-ai.mjs</code>
@@ -119,11 +128,60 @@ function Connect({ connect, close }: { connect: (c?: Connection) => void; close:
   )
 }
 
-export function Assistant({ locale, open, close, doc, ids, reference, setReference, insert, notify }: Props) {
-  const [connecting, showConnect] = useState(false)
-  const [provider, pick] = useState<Provider | 'manual'>(
-    !reference && session && !session.available.codex ? 'antigravity' : 'codex',
+function unavailable(mode: AIState['mode'], provider: Provider) {
+  if (mode === 'connecting') return t('正在检测本机助手…', 'Checking local assistants…')
+  if (mode === 'missing')
+    return t(
+      '未找到 Node.js 22+。安装后请重新打开 Figloom。',
+      'Node.js 22+ is required. Install it and reopen Figloom.',
+    )
+  if (mode === 'failed')
+    return t(
+      '本机助手未连接。请从桌面快捷方式或 Figloom.cmd 重新打开 Figloom。',
+      'The local assistant is offline. Reopen Figloom from its shortcut or Figloom.cmd.',
+    )
+  const cli = provider === 'codex' ? 'Codex CLI' : 'Antigravity CLI'
+  return t(
+    `未检测到 ${cli}。请选择已安装的助手，或安装并登录后重新打开 Figloom。`,
+    `${cli} not found. Select an installed assistant or install it, sign in and reopen Figloom.`,
   )
+}
+
+function initialProvider(): Provider | 'manual' {
+  try {
+    const last = localStorage.getItem('figloom.provider')
+    if (last === 'manual' || last === 'codex' || last === 'antigravity') return last
+  } catch {
+    // 隐私模式下继续使用本窗口选择。
+  }
+  return 'codex'
+}
+
+export function Assistant({
+  ai,
+  onPair,
+  locale,
+  open,
+  close,
+  doc,
+  ids,
+  reference,
+  setReference,
+  insert,
+  notify,
+}: Props) {
+  const session = ai.link
+  const [connecting, showConnect] = useState(false)
+  const [preferred] = useState(initialProvider)
+  const [choice, pick] = useState<Provider | 'manual'>()
+  const available = session?.available
+  let detected = preferred
+  if (available && preferred !== 'manual' && !available[preferred]) {
+    if (available.codex) detected = 'codex'
+    else if (available.antigravity) detected = 'antigravity'
+  }
+  const provider = choice ?? (reference ? 'codex' : detected)
+  const integrated = ai.mode !== 'browser'
   const [codeTab, showCode] = useState(false)
   const [large, zoom] = useState(false)
   const [request, setRequest] = useState('')
@@ -174,13 +232,13 @@ export function Assistant({ locale, open, close, doc, ids, reference, setReferen
   )
   const ready = !!(request.trim() || image)
   function connect(c?: Connection) {
-    session = c
+    onPair(c)
     showConnect(false)
     if (c && !manual && !c.available[provider]) {
       fail(
         t(
-          '未找到所选 CLI，请安装后重启 Figloom AI，或选择另一助手。',
-          'Selected CLI not found. Install it and restart Figloom AI or select another assistant.',
+          '未找到所选 CLI，请安装后重新打开 Figloom，或选择另一助手。',
+          'Selected CLI not found. Install it and reopen Figloom or select another assistant.',
         ),
       )
     } else fail('')
@@ -247,6 +305,11 @@ export function Assistant({ locale, open, close, doc, ids, reference, setReferen
                 disabled={busy}
                 onChange={(e) => {
                   pick(e.target.value as typeof provider)
+                  try {
+                    localStorage.setItem('figloom.provider', e.target.value)
+                  } catch {
+                    // 无法保存偏好时仍可切换。
+                  }
                   fail('')
                 }}
               >
@@ -254,13 +317,30 @@ export function Assistant({ locale, open, close, doc, ids, reference, setReferen
                 <option value="antigravity">Antigravity</option>
                 <option value="manual">{t('其他 AI', 'Other AI')}</option>
               </select>
-              {!manual && session && (
+              {!manual && integrated && (
+                <span role="status" className={connected ? 'ai-ready' : 'ai-unavailable'}>
+                  {connected ? (
+                    <>
+                      <CircleCheck />
+                      {t('已就绪', 'Ready')}
+                    </>
+                  ) : ai.mode === 'connecting' ? (
+                    <LoaderCircle className="ai-spin" />
+                  ) : (
+                    t('不可用', 'Unavailable')
+                  )}
+                </span>
+              )}
+              {!manual && !integrated && session && (
                 <button type="button" className="secondary" disabled={busy} onClick={() => showConnect(true)}>
                   <Cable />
                   {connected ? t('已连接', 'Connected') : t('未检测到', 'Not found')}
                 </button>
               )}
             </div>
+            {integrated && !manual && !connected && (
+              <p className="ai-note">{unavailable(ai.mode, provider)}</p>
+            )}
             <label className="ai-field">
               {t('绘图要求', 'Diagram brief')}
               <textarea
@@ -348,11 +428,11 @@ export function Assistant({ locale, open, close, doc, ids, reference, setReferen
                   <button
                     type="button"
                     className="primary"
-                    disabled={connected && !ready}
+                    disabled={integrated ? !connected || !ready : connected && !ready}
                     onClick={() => (connected ? void run() : showConnect(true))}
                   >
                     <Sparkles />
-                    {connected ? t('生成', 'Generate') : t('连接助手', 'Pair CLI')}
+                    {integrated || connected ? t('生成', 'Generate') : t('连接助手', 'Pair CLI')}
                   </button>
                 )
               )}
@@ -481,7 +561,9 @@ export function Assistant({ locale, open, close, doc, ids, reference, setReferen
           </small>
         </div>
       )}
-      {connecting && <Connect close={() => showConnect(false)} connect={connect} />}
+      {connecting && !integrated && (
+        <Connect session={session} close={() => showConnect(false)} connect={connect} />
+      )}
       {large && drawing && (
         <Modal title={t('预览', 'Preview')} close={() => zoom(false)} wide>
           <div className="ai-large">

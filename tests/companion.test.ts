@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test, { type TestContext } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
 
 // 与安装包相同的独立入口。测试始终传入临时替身，绝不调用用户配置的模型。
-const { discover, startCompanion } = await import(new URL('../desktop/figloom-ai.mjs', import.meta.url).href)
+const entry = new URL('../desktop/figloom-ai.mjs', import.meta.url)
+const { discover, startCompanion } = await import(entry.href)
 const image =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
 const prompt = '中文 "quoted" & %TEMP%\n`$() <> --x'
@@ -226,4 +230,128 @@ test('重启会轮换配对码，空闲后关闭监听端口', async (t) => {
   assert.equal(other.status, 401)
   await delay(450)
   await assert.rejects(first.post({}, '/status'), { name: 'TypeError' })
+})
+
+test('桌面启动入口只输出一行票据，手动模式不开放桌面接口', { timeout: 10000 }, async (t) => {
+  const child = spawn(process.execPath, [fileURLToPath(entry), '--desktop'], {
+    windowsHide: true,
+    env: { ...process.env, PATH: '' },
+  })
+  t.after(() => {
+    child.kill()
+  })
+  let output = ''
+  child.stdout.on('data', (data) => {
+    output += data
+  })
+  await once(child.stdout, 'data')
+  await delay(50)
+  assert.match(output, /^\d{1,5}:[0-9a-f]{64}\r?\n$/)
+  const { post } = await fixture(t)
+  for (const path of ['/claim', '/lease']) assert.equal((await post({}, path)).status, 400)
+})
+
+test('桌面票据只能原子兑换一次，旧票据无法调用任何接口', async (t) => {
+  const { base, headers, post } = await fixture(t, { desktop: true })
+  for (const path of ['/claim', '/lease']) {
+    const pre = await fetch(base + path, {
+      method: 'OPTIONS',
+      headers: { Origin: 'null', 'Access-Control-Request-Method': 'POST' },
+    })
+    assert.equal(pre.status, 204)
+    assert.equal(pre.headers.get('Access-Control-Allow-Origin'), 'null')
+  }
+  const generation = { provider: 'codex', prompt }
+  assert.equal((await post(generation)).status, 401)
+  assert.equal((await post({}, '/status')).status, 401)
+  assert.equal((await post({}, '/lease')).status, 401)
+  assert.equal((await post({ extra: true }, '/claim')).status, 400)
+  assert.equal(
+    (await post({}, '/claim', { headers: { ...headers, Origin: 'https://example.com' } })).status,
+    401,
+  )
+
+  // 故意把一个已通过请求头校验的请求停在半截，请求体读完时票据应已失效。
+  const pending = request(`${base}/claim`, { method: 'POST', headers: { ...headers, 'Content-Length': '2' } })
+  const reply = once(pending, 'response')
+  pending.write('{')
+  await delay(50)
+  const claims = await Promise.all([post({}, '/claim'), post({}, '/claim')])
+  pending.end('}')
+  const [late] = await reply
+  late.resume()
+  assert.equal(late.statusCode, 401)
+  assert.deepEqual(claims.map((r) => r.status).sort(), [200, 401])
+  const success = claims.find((r) => r.ok)
+  assert.ok(success)
+  assert.equal(success.headers.get('Cache-Control'), 'no-store')
+  const { secret, ...available } = await success.json()
+  assert.match(secret, /^[a-f0-9]{64}$/)
+  assert.deepEqual(available, { codex: true, antigravity: true })
+  const session = { ...headers, Authorization: `Bearer ${secret}` }
+  assert.notEqual(session.Authorization, headers.Authorization)
+  for (const path of ['/claim', '/status', '/lease', '/generate'])
+    assert.equal((await post({}, path)).status, 401)
+  assert.equal((await post({}, '/claim', { headers: session })).status, 401)
+  assert.deepEqual(await (await post({}, '/status', { headers: session })).json(), available)
+  assert.equal((await post(generation, '/generate', { headers: session })).status, 200)
+})
+
+async function desktopSession(t: TestContext, overrides = {}) {
+  const { post, headers, fake } = await fixture(t, { desktop: true, ...overrides })
+  const { secret } = await (await post({}, '/claim')).json()
+  headers.Authorization = `Bearer ${secret}`
+  async function lease() {
+    const controller = new AbortController()
+    const response = await post({}, '/lease', { signal: controller.signal })
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('Content-Type'), 'application/json')
+    assert.equal(response.headers.get('Cache-Control'), 'no-store')
+    assert.ok(response.body)
+    const first = await response.body.getReader().read()
+    assert.equal(first.done, false)
+    assert.equal(first.value?.[0], 32)
+    return () => controller.abort()
+  }
+  return { post, fake, lease }
+}
+
+test('兑换票据与查询状态不会延长首次连接期限', async (t) => {
+  const { post } = await desktopSession(t, { connectTimeout: 800 })
+  assert.equal((await post({ unexpected: true }, '/lease')).status, 400)
+  await delay(450)
+  assert.equal((await post({}, '/status')).status, 200)
+  await delay(550)
+  await assert.rejects(post({}, '/status'), { name: 'TypeError' })
+})
+
+test('多窗口租约在刷新期间保持有效，最后一个窗口离开后自动退出', async (t) => {
+  const { post, lease } = await desktopSession(t, { idle: 80, connectTimeout: 500, disconnectTimeout: 450 })
+  const first = await lease()
+  const second = await lease()
+  first()
+  await delay(700)
+  assert.equal((await post({}, '/status')).status, 200)
+  second()
+  await delay(70)
+  const reloaded = await lease()
+  await delay(650)
+  assert.equal((await post({}, '/status')).status, 200)
+  reloaded()
+  await delay(700)
+  await assert.rejects(post({}, '/status'), { name: 'TypeError' })
+})
+
+test('桌面窗口断开后中止残留 CLI 进程并清理参考图', async (t) => {
+  const { post, fake, lease } = await desktopSession(t, { timeout: 15000, disconnectTimeout: 150 })
+  const release = await lease()
+  const terminated = assert.rejects(post({ provider: 'codex', prompt: 'WAIT', image }), { name: 'TypeError' })
+  const marker = `${fake}.waiting`
+  for (let i = 0; i < 100 && !existsSync(marker); i++) await delay(40)
+  const folder = readFileSync(marker, 'utf8')
+  assert.equal(existsSync(join(folder, 'reference.png')), true)
+  release()
+  await terminated
+  for (let i = 0; i < 100 && existsSync(folder); i++) await delay(40)
+  assert.equal(existsSync(folder), false)
 })

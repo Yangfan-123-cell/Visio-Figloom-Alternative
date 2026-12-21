@@ -6,12 +6,12 @@
 
 ## 下载与安装
 
-点击下表中的文件名下载 Figloom 0.7.0，或前往 [Releases](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest) 查看最新版本。两个版本都可以离线绘图，无需安装 Node.js 或 Visio。
+点击下表中的文件名下载 Figloom 0.8.0，或前往 [Releases](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest) 查看最新版本。两个版本都可以离线绘图，无需安装 Node.js 或 Visio。
 
 | 使用方式 | 下载文件 | 如何打开 |
 | --- | --- | --- |
-| Windows 10/11 x64 安装版 | [Figloom-Setup-0.7.0-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.7.0/Figloom-Setup-0.7.0-x64.msi) | 双击安装，从桌面或开始菜单启动。安装了 Edge 时也可双击 `.figloom` 工程。 |
-| 免安装版 | [Figloom-Portable-0.7.0.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.7.0/Figloom-Portable-0.7.0.zip) | 解压到固定文件夹，用 Edge 或 Chrome 打开其中的 `index.html`。 |
+| Windows 10/11 x64 安装版 | [Figloom-Setup-0.8.0-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.8.0/Figloom-Setup-0.8.0-x64.msi) | 双击安装，从桌面或开始菜单启动。安装了 Edge 或 Chrome 时也可双击 `.figloom` 工程。 |
+| 免安装版 | [Figloom-Portable-0.8.0.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.8.0/Figloom-Portable-0.8.0.zip) | 解压后在 Windows 双击 `Figloom.cmd`。仅离线绘图可直接打开 `index.html`。 |
 
 安装包暂未签名。如果系统拦截安装，可以选用免安装版。GitHub 的 **Source code** 下载项供开发者从源码构建。
 
@@ -48,20 +48,22 @@ flowchart LR
 
 ![用 Codex 和 Antigravity 生成可编辑框图并收藏到素材库](docs/ai.png)
 
-### 可选的本机 AI 连接
+### 直接使用 Codex 或 Antigravity
 
-1. 安装 Node.js 22 或更高版本，登录 [Codex CLI](https://developers.openai.com/codex/noninteractive/) 或 [Antigravity CLI](https://antigravity.google/docs/cli/headless/)。确保终端能找到 `node` 以及 `codex` 或 `agy`。
-2. 在 Windows 开始菜单打开 **Figloom AI**。免安装版在解压目录运行 `node figloom-ai.mjs`。保持终端窗口打开。
-3. 在安装版或免安装版的 **AI 绘图 → 描述绘图** 中选择助手，点击 **连接助手**，粘贴终端里的配对码。填写要求，核对完整提示词后点 **生成**。还可以选择 **其他 AI**，将提示词复制给它，再把回复粘贴到 **Mermaid** 页。
-4. 两种助手都能根据文字绘图。**附上选区结构** 会加入当前选区中支持的文字和连接关系。需要看图重绘时，点击图片素材上的 **用 Codex 重绘**，也可在画布上选中一张图片再附上。插入前请核对模型识别的标签和箭头。
+1. 电脑上需有 Node.js 22 或更高版本，安装并登录 [Codex CLI](https://developers.openai.com/codex/noninteractive/) 或 [Antigravity CLI](https://antigravity.google/docs/cli/headless/)。请确保 Windows 的 PATH 中能找到 `node` 和所选的 `codex` 或 `agy`。
+2. 从桌面或开始菜单打开 **Figloom**，也可以直接双击 `.figloom` 工程。Windows 免安装版请解压到可写目录并双击 **Figloom.cmd**。启动器会自动连接，无需另开终端或输入配对码。
+3. 在 **AI 绘图 → 描述绘图** 中选择助手，输入绘图要求，点击 **生成**。**已就绪** 表示已检测到对应的 CLI，实际调用还需要有效的登录和额度。可选中画布上的模块，点击 **附上选区结构** 提供标签与连接关系。重绘图片时，点击素材上的 **用 Codex 重绘**，或选中一张图片后附上。
+4. 预览结果，确认文字和箭头后点击 **插入画布**。若使用其他模型，可选 **其他 AI** 复制提示词，将回复粘贴到 **Mermaid** 页。
 
-[连接程序](desktop/figloom-ai.mjs) 只监听本机回环地址，仅与本地文件版编辑器配对。按 **Ctrl + C** 即可退出，闲置 30 分钟也会自动关闭。裁剪和排版在本机完成。点击 **生成** 后，所选 CLI 会收到提示词和主动添加的附件，可能消耗账号额度并保留请求记录。Figloom 不会自动附上整份 PDF 或工程，配对码只保存在内存里。
+切换助手只会更改选择。点击 **生成** 后，提示词和你附上的内容才会经由所选 CLI 发出，可能消耗账号额度并保留请求记录。Figloom 不会自动附上整份 PDF 或工程。[连接程序](desktop/figloom-ai.mjs) 只监听本机回环地址，每个窗口独立连接，关闭窗口约 12 秒后退出。
+
+直接打开 `index.html` 可使用离线功能。浏览器单独打开 HTML 时无法启动本机进程，仍可在同一目录运行 `node figloom-ai.mjs` 手动配对。
 
 ## 打开与保存
 
-Windows 安装版使用当前帐户的 `%LOCALAPPDATA%\Programs\Figloom` 目录。快捷方式使用 Edge 独立窗口加载本地文件，找不到 Edge 或安装路径含 `#`、`%` 时使用默认浏览器。可在 Windows「设置 → 应用 → 已安装的应用」中卸载。
+Windows 安装版使用当前帐户的 `%LOCALAPPDATA%\Programs\Figloom` 目录。快捷方式优先使用 Edge，其次使用 Chrome。若两者均不可用，启动器会尝试用默认浏览器打开离线首页。可在 Windows「设置 → 应用 → 已安装的应用」中卸载。
 
-在安装了 Edge 的 Windows 上，安装包会为当前用户注册 `.figloom`。双击桌面或资源管理器里的工程文件会直接进入画布。首次按 **Ctrl + S** 时系统会预填原文件名，请确认保存位置。以后在同一编辑窗口按 **Ctrl + S** 将直接写回该文件。双击读取磁盘内容，首页「继续上次编辑」读取本机草稿。若 Windows 之前为该格式指定过其他应用，可在 Figloom 中按 **Ctrl + O** 打开。
+Windows 安装包会为当前用户注册 `.figloom`。双击桌面或资源管理器里的工程文件会直接进入画布。首次按 **Ctrl + S** 时系统会预填原文件名，请确认保存位置。以后在同一编辑窗口按 **Ctrl + S** 将直接写回该文件。双击读取磁盘内容，首页「继续上次编辑」读取本机草稿。若 Windows 之前为该格式指定过其他应用，可在 Figloom 中按 **Ctrl + O** 打开。
 
 浏览器草稿按文件路径分别保存。从免安装版迁移到安装版时，在原窗口按 Ctrl + S 保存工程，再在新窗口按 Ctrl + O 打开该文件。
 
@@ -143,9 +145,9 @@ npm.cmd run build
 npm.cmd run e2e
 ```
 
-在 Windows x64 运行 `npm.cmd run installer` 可构建网页并打包 MSI。首次执行会从 NuGet 获取校验过 SHA-256 的 WiX SDK，构建工具缓存在 `.local/installer-tools`，安装包生成在项目根目录。
+运行 `npm.cmd run portable` 可以生成包含 Windows 启动器的免安装 ZIP。在 Windows x64 运行 `npm.cmd run installer` 可构建网页并打包 MSI。首次执行会从 NuGet 获取校验过 SHA-256 的 WiX SDK，构建工具缓存在 `.local/installer-tools`，安装包生成在项目根目录。
 
-Windows 文件关联使用 [OpenProject.ps1](desktop/OpenProject.ps1) 读取选定文件，通过安装目录下的随机临时页面把内容送给本机编辑器。启动器在 45 秒后删除临时页面，不使用网络服务。若电脑不允许运行本地 PowerShell 脚本，可在首页选择文件或拖入工程。
+[Windows 启动器](desktop/OpenProject.ps1) 通过随机临时页面传递一次性连接信息和可选的只读工程快照，约 45 秒后删除临时页面。若系统不允许运行本地 PowerShell 脚本，请从快捷方式或直接打开安装目录下的 `web/index.html`，在首页选择文件或拖入工程。此时双击工程和自动连接不可用。
 
 构建脚本将 JavaScript、CSS 和数学字形打包在一个 HTML 中，同时生成项目许可和第三方声明。分发时请保留 `dist/LICENSE` 和 `dist/THIRD_PARTY_NOTICES.txt`。
 

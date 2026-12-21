@@ -50,6 +50,7 @@ import { collectAsset, diagramCenter, insertFragment, type Asset } from './asset
 import { Dialogs, Modal } from './Dialogs'
 import { readProject } from './parse'
 import { desktopRequest } from './desktop'
+import { desktopAI, resumeAI, type AIState } from './aiSession'
 import {
   canceled,
   diskFile,
@@ -187,6 +188,7 @@ function App() {
   const [left, toggleLeft] = useState(window.innerWidth > 870)
   const [right, toggleRight] = useState(window.innerWidth > 1070)
   const [assistant, showAssistant] = useState(false)
+  const [ai, setAI] = useState<AIState>({ mode: 'browser' })
   const [reference, setReference] = useState<{ src: string }>()
   const [libraryTab, changeLibraryTab] = useState(0)
   const [asset, editAsset] = useState<Asset>()
@@ -450,9 +452,20 @@ function App() {
     }
   }
   useLayoutEffect(() => {
-    const launch = desktopRequest()
-    if (launch) void latest.current.read(launch)
-  }, [])
+    const launch = desktopRequest((ticket) => desktopAI(ticket, setAI))
+    if (!launch) {
+      resumeAI(setAI)
+      return
+    }
+    void launch
+      .then((file) => {
+        if (file && !generation.current) void latest.current.read(file)
+      })
+      .catch((error: Error) => {
+        setAI({ mode: 'failed' })
+        notify(error.message)
+      })
+  }, [notify])
   async function pick() {
     try {
       const picked = await selectFile()
@@ -1064,6 +1077,8 @@ function App() {
               </div>
             </div>
             <Assistant
+              ai={ai}
+              onPair={(link) => setAI({ mode: 'browser', link })}
               locale={locale}
               key={entry?.id}
               open={assistant}

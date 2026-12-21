@@ -1,11 +1,11 @@
 import { tr } from './i18n'
-// 只有本机安装版可以接收资源管理器的请求。URL 中只接受随机编号。
-export function desktopRequest(): Promise<File> | undefined {
-  if (location.protocol !== 'file:') return
+// 启动器只在地址中传递一次性文件编号。首页和文件关联共用入口。
+export function desktopRequest(onTicket: (ticket: string) => void): Promise<File | undefined> | undefined {
+  if (location.protocol !== 'file:' || window !== window.top) return
   const request = /^#open=([a-f0-9]{32})$/.exec(location.hash)
   if (!request) return
   history.replaceState(null, '', location.href.split('#')[0])
-  return new Promise<File>((resolve, reject) => {
+  return new Promise<File | undefined>((resolve, reject) => {
     const frame = document.createElement('iframe')
     frame.hidden = true
     frame.sandbox.add('allow-scripts')
@@ -29,6 +29,12 @@ export function desktopRequest(): Promise<File> | undefined {
           !Number.isSafeInteger(payload.modified)
         )
           return failed()
+        if (typeof payload.ai === 'string') onTicket(payload.ai)
+        if (!payload.name && !payload.data && payload.modified === 0) {
+          cleanup()
+          resolve(undefined)
+          return
+        }
         const name = new TextDecoder('utf-8', { fatal: true }).decode(decode(payload.name))
         if (!/\.figloom$/i.test(name) || /[\\/]/.test(name)) return failed()
         const file = new File([decode(payload.data)], name, {

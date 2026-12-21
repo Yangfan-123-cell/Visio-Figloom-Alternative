@@ -6,12 +6,12 @@ Figloom is an offline vector editor for drawing model architectures, research wo
 
 ## Download and install
 
-Choose a Figloom 0.7.0 download below or see the [latest release](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest). Both editions work offline without Node.js or Visio.
+Choose a Figloom 0.8.0 download below or see the [latest release](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/latest). Both editions work offline without Node.js or Visio.
 
 | Edition | Download | Getting started |
 | --- | --- | --- |
-| Windows 10/11 x64 | [Figloom-Setup-0.7.0-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.7.0/Figloom-Setup-0.7.0-x64.msi) | Double-click the installer, then launch Figloom from the desktop or Start menu. With Edge installed, you can also double-click a `.figloom` file. |
-| Portable | [Figloom-Portable-0.7.0.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.7.0/Figloom-Portable-0.7.0.zip) | Extract the ZIP to a folder you plan to keep. Open `index.html` in Edge or Chrome. |
+| Windows 10/11 x64 | [Figloom-Setup-0.8.0-x64.msi](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.8.0/Figloom-Setup-0.8.0-x64.msi) | Double-click the installer, then launch Figloom from the desktop or Start menu. With Edge or Chrome installed, you can also double-click a `.figloom` file. |
+| Portable | [Figloom-Portable-0.8.0.zip](https://github.com/Yangfan-123-cell/Visio-Figloom-Alternative/releases/download/v0.8.0/Figloom-Portable-0.8.0.zip) | Extract the ZIP. On Windows double-click `Figloom.cmd`. For offline editing you can open `index.html` directly. |
 
 The Windows installer is unsigned. If Windows blocks it, use the portable edition. GitHub’s **Source code** archives are for [building from source](#build-from-source).
 
@@ -59,14 +59,16 @@ Figloom supports a subset of Mermaid `flowchart` and `graph`, including common n
 
 ![Two editable encoders made with Codex and Antigravity, stored in the asset library](docs/ai-en.png)
 
-### Optional CLI connection
+### Use Codex or Antigravity
 
-1. Install Node.js 22 or newer and sign in to [Codex CLI](https://developers.openai.com/codex/noninteractive/) or [Antigravity CLI](https://antigravity.google/docs/cli/headless/). The commands `node` and `codex` or `agy` must be on your PATH.
-2. On Windows open **Figloom AI** from the Start menu. For the portable edition run `node figloom-ai.mjs` in the extracted folder. Leave the terminal open.
-3. In the installed or extracted editor, open **AI drawing → Describe**, select the provider, click **Pair CLI** and paste the private code from the terminal. Describe the diagram, review the prompt, then click **Generate**. For a different AI, choose **Other AI**, copy the prompt and paste the reply in **Mermaid**.
-4. Both CLIs accept text. **Attach selection** includes a snapshot of supported labels and links. For an image, click **Redraw with Codex** on an image asset or attach one selected image. Check the reconstructed labels and arrows before using the result.
+1. Install Node.js 22 or newer and sign in to [Codex CLI](https://developers.openai.com/codex/noninteractive/) or [Antigravity CLI](https://antigravity.google/docs/cli/headless/). Windows must be able to find `node` and either `codex` or `agy` on PATH.
+2. Open **Figloom** from the desktop or Start menu, or double-click a `.figloom` project. For portable Windows use, extract the ZIP to a writable folder and double-click **Figloom.cmd**. The launcher connects automatically without a terminal or a pairing code.
+3. Open **AI drawing → Describe**, select an assistant, enter a brief and click **Generate**. **Ready** means the CLI was detected. Generation still needs a valid login and available credits. To include selected labels and links, choose **Attach selection**. To reconstruct an image, click **Redraw with Codex** on an asset or attach one selected image.
+4. Review the labels and arrows, then click **Insert into canvas**. For other models, choose **Other AI**, copy the prompt and paste the reply in **Mermaid**.
 
-The [companion](desktop/figloom-ai.mjs) listens on the loopback interface and only pairs with the local file edition. It stops after 30 idle minutes or when you press **Ctrl + C**. Local clipping and layout stay offline. **Generate** sends the prompt and any explicit attachments through the selected CLI, which may use account credits and retain request history. Figloom never attaches the original PDF or the whole project. The pairing code stays in memory.
+Switching providers is local. Only **Generate** sends your prompt and explicit attachments through the selected CLI. This may use credits and the provider may retain request history. Figloom never attaches the original PDF or the entire project automatically. Each window has its own [local connection](desktop/figloom-ai.mjs) on the loopback interface. It stops about 12 seconds after you close the window.
+
+You can open `index.html` directly for offline editing. Standalone HTML cannot start a local process. Manual pairing via `node figloom-ai.mjs` from the same folder remains available in that mode.
 
 ## Open and save projects
 
@@ -90,9 +92,9 @@ Drafts depend on the browser profile and the location of the editor. Before clea
 
 ### Windows integration
 
-The installer uses `%LOCALAPPDATA%\Programs\Figloom` for the current user. Shortcuts open the local editor in a standalone Edge window. They use the default browser if Edge is unavailable or the install path contains `#` or `%`. To uninstall, open **Settings → Apps → Installed apps** in Windows.
+The installer uses `%LOCALAPPDATA%\Programs\Figloom` for the current user. Shortcuts prefer Edge and then Chrome. If neither is available, the launcher tries to open the offline home screen in your default browser. To uninstall, open **Settings → Apps → Installed apps** in Windows.
 
-With Edge installed, the installer registers `.figloom` files for the current user. Double-clicking a file in File Explorer opens the version on disk. The first time you press **Ctrl + S** in that window, confirm the save location. Figloom suggests the original filename. If Windows already associates the extension with another application, open the file from Figloom with **Ctrl + O**.
+The Windows installer registers `.figloom` files for the current user. Double-clicking a file in File Explorer opens the version on disk. The first time you press **Ctrl + S** in that window, confirm the save location. Figloom suggests the original filename. If Windows already associates the extension with another application, open the file from Figloom with **Ctrl + O**.
 
 ### Import Visio drawings
 
@@ -176,9 +178,9 @@ npm.cmd run build
 npm.cmd run e2e
 ```
 
-On Windows x64, run `npm.cmd run installer` to build the editor and package the MSI. The first run downloads the WiX SDK from NuGet and verifies its SHA-256 checksum. Build tools are cached in `.local/installer-tools`. The installer appears in the project root.
+Run `npm.cmd run portable` to create the ZIP with the Windows launcher. On Windows x64, run `npm.cmd run installer` to build the editor and package the MSI. The first run downloads the WiX SDK from NuGet and verifies its SHA-256 checksum. Build tools are cached in `.local/installer-tools`. The installer appears in the project root.
 
-The Windows file association uses [OpenProject.ps1](desktop/OpenProject.ps1) to pass a snapshot of the selected project to the editor through a temporary page in the installation folder. The launcher removes the page after 45 seconds. This works offline. If local PowerShell scripts are disabled, use **Open file** or drag the project into Figloom.
+The [Windows launcher](desktop/OpenProject.ps1) transfers a one-time ticket and an optional read-only project snapshot through a temporary local page. It removes the page after about 45 seconds. If PowerShell scripts are restricted, use a shortcut or open the installed `web/index.html` and choose **Open file**. Double-click import and automatic connection require the launcher.
 
 The build bundles JavaScript, CSS, and math glyphs into a single HTML file. Include `dist/LICENSE` and `dist/THIRD_PARTY_NOTICES.txt` when redistributing the editor.
 

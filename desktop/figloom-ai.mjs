@@ -1,4 +1,4 @@
-// 可选的本机桥接器。单独分发，无第三方依赖，不自动启动或保存配对码。
+// 本机桥接器，无第三方依赖。桌面启动器只接收一次性票据，手动模式显示配对码。
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { once } from 'node:events'
@@ -219,24 +219,54 @@ async function readPayload(req, limit) {
   return data
 }
 
-export async function startCompanion({ commands = discover(), timeout = 180000, idle = 1800000 } = {}) {
-  const secret = randomBytes(32).toString('hex')
-  const expected = Buffer.from(`Bearer ${secret}`)
-  let idleTimer
+export async function startCompanion({
+  commands = discover(),
+  timeout = 180000,
+  idle = 1800000,
+  desktop = false,
+  connectTimeout = 90000,
+  disconnectTimeout = 12000,
+} = {}) {
+  const key = randomBytes(32).toString('hex')
+  const available = { codex: !!commands.codex, antigravity: !!commands.antigravity }
+  const routes = desktop ? ['/claim', '/lease', '/status', '/generate'] : ['/status', '/generate']
+  let ticket = desktop ? Buffer.from(`Bearer ${key}`) : undefined
+  let session = desktop ? undefined : Buffer.from(`Bearer ${key}`)
+  let lifetime
+  let closing = false
+  let leases = 0
   let active
+
+  // 保持 HTTP 响应打开。窗口关闭会断开连接，刷新时给新页面一段重新接管的时间。
+  function lease(res) {
+    clearTimeout(lifetime)
+    leases++
+    const heartbeat = setInterval(() => res.write(' '), 30000)
+    res.once('close', () => {
+      clearInterval(heartbeat)
+      leases--
+      if (!closing && !leases) lifetime = setTimeout(close, disconnectTimeout)
+    })
+    res.writeHead(200)
+    res.write(' ')
+  }
+
   const server = createServer(
     { headersTimeout: 10000, requestTimeout: 15000, connectionsCheckingInterval: 1000 },
     async (req, res) => {
       const h = req.headers
       const job = new AbortController()
       function send(code, json) {
-        res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+        res.writeHead(code)
         res.end(JSON.stringify(json))
       }
+      res.setHeader('Content-Type', 'application/json')
+      res.setHeader('Cache-Control', 'no-store')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
       try {
         if (h.host !== `${host}:${port}` || h.origin !== 'null' || req.headersDistinct.host.length !== 1)
           throw new Failure('unauthorized')
-        if (req.url !== '/status' && req.url !== '/generate') throw new Failure('invalid')
+        if (!routes.includes(req.url)) throw new Failure('invalid')
         res.setHeader('Access-Control-Allow-Origin', 'null')
         if (req.method === 'OPTIONS' && h['access-control-request-method'] === 'POST') {
           res.writeHead(204, {
@@ -246,8 +276,10 @@ export async function startCompanion({ commands = discover(), timeout = 180000, 
           })
           return res.end()
         }
+        const expected = req.url === '/claim' ? ticket : session
         const bearer = Buffer.from(h.authorization ?? '')
         if (
+          !expected ||
           bearer.length !== expected.length ||
           !timingSafeEqual(bearer, expected) ||
           req.headersDistinct.authorization.length !== 1
@@ -255,13 +287,24 @@ export async function startCompanion({ commands = discover(), timeout = 180000, 
           throw new Failure('unauthorized')
         if (
           req.method !== 'POST' ||
-          !/^application\/json(?:;\s*charset=utf-8)?$/i.test(h['content-type'] ?? '')
+          !/^application\/json(?:;\s*charset=utf-8)?$/i.test(h['content-type'] ?? '') ||
+          req.headersDistinct['content-type'].length !== 1
         )
           throw new Failure('invalid')
-        if (req.url === '/status') {
+        if (req.url !== '/generate') {
           const data = await readPayload(req, 256)
+          if (closing || res.destroyed) return
           if (Object.keys(data).length) throw new Failure('invalid')
-          send(200, { codex: !!commands.codex, antigravity: !!commands.antigravity })
+          if (req.url === '/claim') {
+            // 读取请求体期间另一请求可能先完成交换。检查与作废之间不能异步让出。
+            if (!ticket) throw new Failure('unauthorized')
+            ticket = undefined
+            const secret = randomBytes(32).toString('hex')
+            session = Buffer.from(`Bearer ${secret}`)
+            send(200, { secret, ...available })
+          } else if (req.url === '/lease') {
+            lease(res)
+          } else send(200, available)
         } else {
           if (active) throw new Failure('busy')
           active = job
@@ -270,7 +313,7 @@ export async function startCompanion({ commands = discover(), timeout = 180000, 
           job.signal.throwIfAborted()
           send(200, await generate(commands, data, job.signal, timeout))
         }
-        idleTimer.refresh()
+        if (!desktop && !closing) lifetime.refresh()
       } catch (error) {
         req.resume()
         const key = error instanceof Failure ? error.message : 'failed'
@@ -285,20 +328,28 @@ export async function startCompanion({ commands = discover(), timeout = 180000, 
   await once(server, 'listening')
   const { port } = server.address()
   function close() {
-    clearTimeout(idleTimer)
+    if (closing) return
+    closing = true
+    clearTimeout(lifetime)
     active?.abort()
     server.close()
     server.closeAllConnections()
   }
-  idleTimer = setTimeout(() => (active ? idleTimer.refresh() : close()), idle)
-  return { code: `${port}:${secret}`, close }
+  lifetime = desktop
+    ? setTimeout(close, connectTimeout)
+    : setTimeout(() => (active ? lifetime.refresh() : close()), idle)
+  return { code: `${port}:${key}`, close }
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  const { code, close } = await startCompanion()
-  console.log('Figloom AI · Paste this private code in the AI sidebar. 将配对码粘贴到 AI 侧栏，请勿分享。')
-  console.log(`\n${code}\n`)
-  console.log('Ctrl+C to stop. Closes after 30 min idle. 按 Ctrl+C 退出，闲置 30 分钟后自动关闭。')
+  const desktop = process.argv[2] === '--desktop'
+  const { code, close } = await startCompanion({ desktop })
+  if (desktop) console.log(code)
+  else {
+    console.log('Figloom AI · Paste this private code in the AI sidebar. 将配对码粘贴到 AI 侧栏，请勿分享。')
+    console.log(`\n${code}\n`)
+    console.log('Ctrl+C to stop. Closes after 30 min idle. 按 Ctrl+C 退出，闲置 30 分钟后自动关闭。')
+  }
   process.once('SIGINT', close)
   process.once('SIGTERM', close)
 }
