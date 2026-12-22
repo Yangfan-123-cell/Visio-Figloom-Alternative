@@ -63,6 +63,5 @@ for (const [relative, entry] of Object.entries(packages)) {
 
 mkdirSync(dist, { recursive: true })
 copyFileSync(join(root, 'LICENSE'), join(dist, 'LICENSE'))
-copyFileSync(join(root, 'desktop', 'figloom-ai.mjs'), join(dist, 'figloom-ai.mjs'))
 const separator = `\n\n${'-'.repeat(72)}\n\n`
 writeFileSync(join(dist, 'THIRD_PARTY_NOTICES.txt'), `${sections.join(separator)}\n`)

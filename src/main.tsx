@@ -17,7 +17,7 @@ import {
   Scan,
   LayoutTemplate,
   Keyboard,
-  Sparkles,
+  Workflow,
   Globe,
   FilePlus2,
   FolderOpen,
@@ -45,12 +45,11 @@ import { Board } from './Board'
 import { Properties } from './Properties'
 import { Library } from './Library'
 import { Assets } from './AssetPanel'
-import { Assistant } from './Assistant'
+import { MermaidImport } from './MermaidImport'
 import { collectAsset, diagramCenter, insertFragment, type Asset } from './assets'
 import { Dialogs, Modal } from './Dialogs'
 import { readProject } from './parse'
 import { desktopRequest } from './desktop'
-import { desktopAI, resumeAI, type AIState } from './aiSession'
 import {
   canceled,
   diskFile,
@@ -187,9 +186,7 @@ function App() {
   const [toast, tell] = useState('')
   const [left, toggleLeft] = useState(window.innerWidth > 870)
   const [right, toggleRight] = useState(window.innerWidth > 1070)
-  const [assistant, showAssistant] = useState(false)
-  const [ai, setAI] = useState<AIState>({ mode: 'browser' })
-  const [reference, setReference] = useState<{ src: string }>()
+  const [mermaid, showMermaid] = useState(false)
   const [libraryTab, changeLibraryTab] = useState(0)
   const [asset, editAsset] = useState<Asset>()
   const draggedAsset = useRef<Asset | undefined>(undefined)
@@ -220,7 +217,7 @@ function App() {
       if (narrow.matches && !document.querySelector('dialog[open]')) {
         toggleLeft(false)
         toggleRight(false)
-        showAssistant(false)
+        showMermaid(false)
       }
     }
     narrow.addEventListener('change', hidePanels)
@@ -303,8 +300,7 @@ function App() {
     )
       return
     generation.current++
-    showAssistant(false)
-    setReference(undefined)
+    showMermaid(false)
     editAsset(undefined)
     lastSaved.current = undefined
     setEntry(nextEntry)
@@ -377,18 +373,14 @@ function App() {
     const result = insertFragment(doc, part, center, !!point)
     reset()
     if (diagram) {
-      // 先扩纸再适配视口，防止较大的生成图在插入后跑到可见区域外。
+      // 先扩纸再适配视口，确保导入的大图完整可见。
       commit(expandPaper(result.doc, paperBounds(result.doc)), result.ids)
       setView(fit)
-      if (window.innerWidth <= 870) showAssistant(false)
+      if (window.innerWidth <= 870) showMermaid(false)
     } else {
       commit(result.doc, result.ids)
       if (window.innerWidth <= 870) toggleLeft(false)
     }
-  }
-  function openAssistant() {
-    if (window.innerWidth <= 870) toggleLeft(false)
-    showAssistant(true)
   }
   async function imported(
     f: File,
@@ -452,20 +444,9 @@ function App() {
     }
   }
   useLayoutEffect(() => {
-    const launch = desktopRequest((ticket) => desktopAI(ticket, setAI))
-    if (!launch) {
-      resumeAI(setAI)
-      return
-    }
-    void launch
-      .then((file) => {
-        if (file && !generation.current) void latest.current.read(file)
-      })
-      .catch((error: Error) => {
-        setAI({ mode: 'failed' })
-        notify(error.message)
-      })
-  }, [notify])
+    const launch = desktopRequest()
+    if (launch) void latest.current.read(launch)
+  }, [])
   async function pick() {
     try {
       const picked = await selectFile()
@@ -613,26 +594,26 @@ function App() {
           toggleLeft(true)
           if (window.innerWidth <= 870) {
             toggleRight(false)
-            showAssistant(false)
+            showMermaid(false)
           }
         } catch (e) {
           if (e instanceof Error) notify(e.message)
         }
         break
-      case 'assistant':
-        if (assistant) showAssistant(false)
-        else openAssistant()
+      case 'mermaid':
+        if (!mermaid && window.innerWidth <= 870) toggleLeft(false)
+        showMermaid(!mermaid)
         break
       case 'left':
         if (!left && window.innerWidth <= 870) {
           toggleRight(false)
-          showAssistant(false)
+          showMermaid(false)
         }
         toggleLeft(!left)
         break
       case 'right':
-        if (assistant) {
-          showAssistant(false)
+        if (mermaid) {
+          showMermaid(false)
           toggleRight(true)
           break
         }
@@ -903,14 +884,14 @@ function App() {
               </span>
               <button
                 type="button"
-                className="ai-toggle"
-                aria-pressed={assistant}
-                aria-label={tr('AI 绘图')}
-                title={tr('AI 绘图')}
-                onClick={() => action('assistant')}
+                className="mermaid-toggle"
+                aria-pressed={mermaid}
+                aria-label={tr('导入 Mermaid')}
+                title={tr('导入 Mermaid')}
+                onClick={() => action('mermaid')}
               >
-                <Sparkles />
-                <span>{tr('AI 绘图')}</span>
+                <Workflow />
+                <span>Mermaid</span>
               </button>
               <button
                 type="button"
@@ -967,10 +948,6 @@ function App() {
                       place={place}
                       drag={(a) => {
                         draggedAsset.current = a
-                      }}
-                      redraw={(src) => {
-                        setReference({ src })
-                        openAssistant()
                       }}
                       notify={notify}
                     />
@@ -1076,21 +1053,17 @@ function App() {
                 </button>
               </div>
             </div>
-            <Assistant
-              ai={ai}
-              onPair={(link) => setAI({ mode: 'browser', link })}
+            <MermaidImport
               locale={locale}
               key={entry?.id}
-              open={assistant}
-              close={() => showAssistant(false)}
+              open={mermaid}
+              close={() => showMermaid(false)}
               doc={doc}
               ids={ids}
-              reference={reference}
-              setReference={(src) => setReference(src ? { src } : undefined)}
               insert={(part) => place(part, undefined, true)}
               notify={notify}
             />
-            {right && !assistant && (
+            {right && !mermaid && (
               <aside className="properties">
                 <Properties
                   {...{ doc, ids, commit, settings, action }}

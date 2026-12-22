@@ -42,7 +42,6 @@ export const english = {
   收藏选区: 'Save selection',
   搜索素材或来源: 'Search assets or sources',
   点击插入或拖到画布: 'Click to insert or drag to the canvas',
-  '用 Codex 重绘': 'Redraw with Codex',
   管理素材: 'Edit asset',
   跨工程复用素材: 'Reuse across projects',
   '从 PDF 或图片中框选局部，或在画布上选中图形和连线后收藏。':
@@ -66,7 +65,7 @@ export const english = {
   素材包无效或超出限制: 'Invalid or oversized asset library.',
   '素材包超过限制，请搜索后分批导出':
     'Library exceeds 100 MB or 1,000 items. Filter by name or source and export in batches.',
-  'AI 绘图': 'AI drawing',
+  '导入 Mermaid': 'Import Mermaid',
   'LaTeX 错误': 'LaTeX error',
   绘图区域: 'Drawing canvas',
   拖动调整曲线弧度: 'Drag to adjust the curve',

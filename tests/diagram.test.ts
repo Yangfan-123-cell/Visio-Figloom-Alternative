@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { diagramPrompt, exampleDiagram, parseDiagram, toDiagram } from '../src/diagram.ts'
+import { exampleDiagram, parseDiagram, toDiagram } from '../src/diagram.ts'
 import { blank, edge, move, node, pathOf, type Project } from '../src/model.ts'
 import { parseProject } from '../src/parse.ts'
 
@@ -45,9 +45,9 @@ test('双分支模板生成原生图元，保存重开后端点仍能随模块�
   assert.notEqual(parseDiagram(exampleDiagram).nodes[0].id, image.id)
 })
 
-test('完整聊天回复可包含中文、引号、换行、实体、标签和样式', () => {
+test('Markdown 代码块可包含中文、引号、换行、实体、标签和样式', () => {
   const text = [
-    '模型生成的图',
+    '流程图示例',
     '```mermaid',
     '%% 中文注释',
     'graph TD; 入口[/"图像 (H × W)"/] -->|"x | y"| B:::green',
@@ -158,12 +158,9 @@ test('只提供选区的可见结构，排除外部节点、隐藏文本、图�
   assert.equal(back.edges[0].text, 'A|B')
   assert.equal(back.edges[0].arrow, 'both')
   assert.equal(back.edges[0].dash, true)
-  const prompt = diagramPrompt(flow)
-  assert.ok(prompt.includes(flow))
-  assert.match(prompt, /不调用工具/)
 })
 
-test('错误行号定位到原始回答，拒绝活动内容、外部样式、非法颜色和超出限制的图', () => {
+test('错误行号定位到原始文本，拒绝活动内容、外部样式、非法颜色和超出限制的图', () => {
   const start = '绘图结果\n```mermaid\nflowchart LR\nA-->B\n'
   for (const line of [
     'X["<script>alert(1)</script>"]',

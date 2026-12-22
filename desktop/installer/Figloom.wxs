@@ -11,6 +11,12 @@
     <Property Id="ARPPRODUCTICON" Value="Figloom.ico" />
     <Property Id="ARPNOMODIFY" Value="1" />
     <Property Id="ARPCOMMENTS" Value="Offline vector editor for research diagrams" />
+    <Property Id="EDGEEXE" Secure="yes">
+      <RegistrySearch Id="EdgePath" Root="HKLM" Type="file"
+                      Key="SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe">
+        <FileSearch Id="EdgeApp" Name="msedge.exe" />
+      </RegistrySearch>
+    </Property>
 
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="UserPrograms" Name="Programs">
@@ -32,22 +38,29 @@
       <RegistryValue Root="HKCU" Key="Software\Figloom\Installer" Name="Web"
                      Type="string" Value="[ProductVersion]" KeyPath="yes" />
       <File Id="WebEntry" Source="$(var.Stage)\index.html" />
-      <File Id="AICompanion" Source="$(var.Stage)\figloom-ai.mjs" />
       <File Source="$(var.Stage)\LICENSE" />
       <File Source="$(var.Stage)\THIRD_PARTY_NOTICES.txt" />
       <RemoveFolder Id="RemoveWeb" On="uninstall" />
     </Component>
 
-    <!-- 固定工作目录，命令中不插入任何路径变量。策略禁用脚本时直接打开离线页面。 -->
-    <Component Id="LauncherLinks" Directory="INSTALLFOLDER">
-      <RegistryValue Root="HKCU" Key="Software\Figloom\Installer" Name="LauncherLinks"
+    <!-- 固定入口文件路径，沿用现有浏览器配置。无 Edge 或目录名含 URL 特殊字符时由系统打开 HTML。 -->
+    <Component Id="EdgeLinks" Directory="INSTALLFOLDER" Condition="EDGEEXE AND NOT (LocalAppDataFolder &gt;&lt; &quot;#&quot;) AND NOT (LocalAppDataFolder &gt;&lt; &quot;%&quot;)">
+      <RegistryValue Root="HKCU" Key="Software\Figloom\Installer" Name="EdgeLinks"
                      Type="integer" Value="1" KeyPath="yes" />
-      <Shortcut Id="FigloomMenu" Name="Figloom" Directory="ProgramMenuFolder" Icon="Figloom.ico"
-                Target="[System64Folder]WindowsPowerShell\v1.0\powershell.exe" WorkingDirectory="INSTALLFOLDER"
-                Arguments="-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command &quot;$app=[\[]Environment[\]]::CurrentDirectory; try { &amp; ($app+'\OpenProject.ps1') } catch { Start-Process -FilePath ($app+'\web\index.html') -WorkingDirectory $env:SystemRoot }&quot;" />
-      <Shortcut Id="FigloomDesktop" Name="Figloom" Directory="DesktopFolder" Icon="Figloom.ico"
-                Target="[System64Folder]WindowsPowerShell\v1.0\powershell.exe" WorkingDirectory="INSTALLFOLDER"
-                Arguments="-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command &quot;$app=[\[]Environment[\]]::CurrentDirectory; try { &amp; ($app+'\OpenProject.ps1') } catch { Start-Process -FilePath ($app+'\web\index.html') -WorkingDirectory $env:SystemRoot }&quot;" />
+      <Shortcut Id="EdgeMenu" Name="Figloom" Directory="ProgramMenuFolder" Icon="Figloom.ico"
+                Target="[EDGEEXE]" WorkingDirectory="INSTALLFOLDER"
+                Arguments="--app=&quot;file:///[#WebEntry]&quot;" />
+      <Shortcut Id="EdgeDesktop" Name="Figloom" Directory="DesktopFolder" Icon="Figloom.ico"
+                Target="[EDGEEXE]" WorkingDirectory="INSTALLFOLDER"
+                Arguments="--app=&quot;file:///[#WebEntry]&quot;" />
+    </Component>
+    <Component Id="BrowserLinks" Directory="INSTALLFOLDER" Condition="NOT EDGEEXE OR (LocalAppDataFolder &gt;&lt; &quot;#&quot;) OR (LocalAppDataFolder &gt;&lt; &quot;%&quot;)">
+      <RegistryValue Root="HKCU" Key="Software\Figloom\Installer" Name="BrowserLinks"
+                     Type="integer" Value="1" KeyPath="yes" />
+      <Shortcut Id="BrowserMenu" Name="Figloom" Directory="ProgramMenuFolder" Icon="Figloom.ico"
+                Target="[#WebEntry]" WorkingDirectory="INSTALLFOLDER" />
+      <Shortcut Id="BrowserDesktop" Name="Figloom" Directory="DesktopFolder" Icon="Figloom.ico"
+                Target="[#WebEntry]" WorkingDirectory="INSTALLFOLDER" />
     </Component>
 
     <!-- 只为当前用户关联原生扩展名，不改动 Visio、JSON 或 Windows 的 UserChoice。 -->
@@ -64,10 +77,11 @@
     </Component>
 
     <Feature Id="Figloom" Title="Figloom">
-      <ComponentRef Id="LauncherLinks" />
       <ComponentRef Id="ProjectFiles" />
       <ComponentRef Id="Branding" />
       <ComponentRef Id="WebAssets" />
+      <ComponentRef Id="EdgeLinks" />
+      <ComponentRef Id="BrowserLinks" />
     </Feature>
   </Package>
 </Wix>

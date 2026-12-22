@@ -1,16 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  BookMarked,
-  Download,
-  FileScan,
-  Plus,
-  Search,
-  Sparkles,
-  Upload,
-  X,
-  Pencil,
-  Trash2,
-} from 'lucide-react'
+import { BookMarked, Download, FileScan, Plus, Search, Upload, X, Pencil, Trash2 } from 'lucide-react'
 import { Preview } from './art'
 import { Modal } from './Dialogs'
 import { PaperClip } from './PaperClip'
@@ -28,11 +17,10 @@ type Props = {
   edit: (item?: Asset) => void
   place: (doc: Project) => void
   drag: (item?: Asset) => void
-  redraw: (src: string) => void
   notify: (message: string) => void
 }
 
-export function Assets({ canCollect, collect, draft, edit, place, drag, redraw, notify }: Props) {
+export function Assets({ canCollect, collect, draft, edit, place, drag, notify }: Props) {
   const [items, setItems] = useState<Asset[]>([])
   const [query, search] = useState('')
   const [clip, showClip] = useState(false)
@@ -123,61 +111,45 @@ export function Assets({ canCollect, collect, draft, edit, place, drag, redraw, 
             {problem}
           </p>
         )}
-        {matches.map((item) => {
-          const first = item.doc.nodes[0]
-          const image =
-            first?.kind === 'image' && item.doc.nodes.length === 1 && !item.doc.edges.length && first.src
-          return (
-            <div key={item.id} className="asset-card">
+        {matches.map((item) => (
+          <div key={item.id} className="asset-card">
+            <button
+              type="button"
+              className="asset-insert"
+              aria-label={item.name}
+              title={tr('点击插入或拖到画布')}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = 'copy'
+                e.dataTransfer.setData('application/figloom-asset', item.id)
+                drag(item)
+              }}
+              onDragEnd={() => drag()}
+              onClick={() => place(item.doc)}
+            >
+              <Preview doc={item.doc} />
+            </button>
+            <div className="asset-detail">
+              <div>
+                <b className="ellipsis" title={item.name}>
+                  {item.name}
+                </b>
+                <small className="ellipsis" title={item.source}>
+                  {item.source || tr('本机素材')}
+                </small>
+              </div>
               <button
                 type="button"
-                className="asset-insert"
-                aria-label={item.name}
-                title={tr('点击插入或拖到画布')}
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.effectAllowed = 'copy'
-                  e.dataTransfer.setData('application/figloom-asset', item.id)
-                  drag(item)
-                }}
-                onDragEnd={() => drag()}
-                onClick={() => place(item.doc)}
+                className="tiny"
+                title={tr('管理素材')}
+                aria-label={tr('管理素材')}
+                onClick={() => edit(item)}
               >
-                <Preview doc={item.doc} />
+                <Pencil />
               </button>
-              <div className="asset-detail">
-                <div>
-                  <b className="ellipsis" title={item.name}>
-                    {item.name}
-                  </b>
-                  <small className="ellipsis" title={item.source}>
-                    {item.source || tr('本机素材')}
-                  </small>
-                </div>
-                {image && (
-                  <button
-                    type="button"
-                    className="tiny"
-                    title={tr('用 Codex 重绘')}
-                    aria-label={tr('用 Codex 重绘')}
-                    onClick={() => redraw(image)}
-                  >
-                    <Sparkles />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="tiny"
-                  title={tr('管理素材')}
-                  aria-label={tr('管理素材')}
-                  onClick={() => edit(item)}
-                >
-                  <Pencil />
-                </button>
-              </div>
             </div>
-          )
-        })}
+          </div>
+        ))}
         {!items.length && !problem && (
           <div className="asset-empty">
             <BookMarked />

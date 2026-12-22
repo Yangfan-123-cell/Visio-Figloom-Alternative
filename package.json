@@ -1,11 +1,10 @@
 {
   "name": "figloom",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Offline scientific diagram editor",
   "scripts": {
     "test": "node --import tsx --test tests/*.test.ts",
     "dev": "vite",
-    "ai": "node desktop/figloom-ai.mjs",
     "portable": "npm run build && node scripts/portable.mjs",
     "installer": "npm run build && powershell.exe -NoProfile -File desktop/installer/build.ps1",
     "build": "tsc --noEmit && vite build && node scripts/notices.mjs",
